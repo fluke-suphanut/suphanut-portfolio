@@ -170,7 +170,7 @@ supabase/seed.sql    the site content
 public/d/            images of design D
 public/demo/         demo drawings with made-up data, used by designs A to C
 scripts/             public build, CV release, checks, screenshots, image import
-docs/                architecture decision record, content model, banner
+docs/                architecture decision record, content model
 ```
 
 ## Testing & Evaluation
@@ -255,6 +255,6 @@ This is a personal project. Open an issue to report a bug or suggest a change.
 
 The code is under the [MIT License](LICENSE).
 
-The MIT License does not cover the content. The text in `supabase/seed.sql` and `lib/copy.ts`, the profile photo and illustrations in `public/d/`, the demo drawings in `public/demo/`, the site icon, and `docs/banner.png` are © 2026 Suphanut Meeyindee, all rights reserved. Replace them with your own before you publish a site built from this code.
+The MIT License does not cover the content. The text in `supabase/seed.sql` and `lib/copy.ts`, the profile photo and illustrations in `public/d/`, the demo drawings in `public/demo/`, and the site icon are © 2026 Suphanut Meeyindee, all rights reserved. Replace them with your own before you publish a site built from this code.
 
 Maintained by fluke-suphanut.
