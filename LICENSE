@@ -28,5 +28,4 @@ The MIT License above applies to the source code only. The site content and
 images are Copyright (c) 2026 Suphanut Meeyindee, all rights reserved. They
 include the text in supabase/seed.sql and lib/copy.ts, the images in public/d/
 and public/demo/, and the site icon (app/favicon.ico, app/icon.png,
-app/apple-icon.png). Do not reuse them without written
-permission.
+app/apple-icon.png). Do not reuse them without written permission.

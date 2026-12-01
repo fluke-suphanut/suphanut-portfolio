@@ -23,7 +23,7 @@ The text lives in PostgreSQL and is read once, at build time. The output is plai
 - A CV release command that ships only the PDFs whose sha256 QA approved.
 - Browser checks, a leak check, and screenshots that run against the built pages.
 
-The repo also keeps four routes from the design phase:
+The repo also keeps these routes from the design phase:
 
 | Route | What it is | In the public build |
 |---|---|---|
