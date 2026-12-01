@@ -1,26 +1,29 @@
-![Three pinned paper sheets in yellow, red, and black, with a starburst and an eye mark](docs/banner.png)
-
 # suphanut-portfolio
+
+> The source of [suphanut.pages.dev](https://suphanut.pages.dev), the one-page portfolio of AI engineer Suphanut Meeyindee, for anyone who wants to build, check, or deploy the site.
+
+## Overview
 
 The source of [suphanut.pages.dev](https://suphanut.pages.dev), the portfolio of Suphanut Meeyindee, an AI engineer. The site is one static page in an editorial poster style: colour bands, a profile photo, hand-drawn marks, and six project stories told as problem, approach, result, and impact.
 
 The text lives in PostgreSQL and is read once, at build time. The output is plain HTML, CSS, and images, so the live site has no server code, no database connection, and no secret.
 
-## Why it is built this way
+## Objectives
 
 - **Content in a database, not in JSX.** Each project line has a grade: `counted` (recounted from real data) or `estimated` (taken from a record made at the time). The build checks the row counts and the story structure, so a missing step fails the build instead of shipping a half-empty section.
 - **Static export.** The content changes a few times a month. Reading the database at request time would add a credential on Cloudflare and a slower page for no gain. The full reasoning is in [ADR 0001](docs/adr/0001-static-export-on-cloudflare-workers-assets.md) (in Thai).
 - **Checks that run against the built site.** Scripts load the real pages in Chrome and check sections, counts, reduced motion, horizontal scroll, images, and text that must never ship.
 
-## Stack
+## Key Features
 
-- Next.js 16 (App Router, `output: "export"`), React 19, TypeScript
-- PostgreSQL 15 or later, read with `pg` during `next build` only (`lib/content.ts`)
-- Cloudflare Pages for the public site, and Wrangler for the local preview
-- Playwright Core with your installed Google Chrome, for the browser checks and screenshots
-- `sharp`, for converting images to WebP
+- One static page (design D) with six project stories, each told as problem, approach, result, and impact.
+- **Download CV** and **Download resume** buttons. The PDFs are copied in at build time and are not in the repo.
+- A build guard that fails the build when a section has the wrong row count or a project story has the wrong shape.
+- A public build that keeps design D only and drops rows that are not approved for publication.
+- A CV release command that ships only the PDFs whose sha256 QA approved.
+- Browser checks, a leak check, and screenshots that run against the built pages.
 
-## Routes
+The repo also keeps four routes from the design phase:
 
 | Route | What it is | In the public build |
 |---|---|---|
@@ -32,7 +35,42 @@ The text lives in PostgreSQL and is read once, at build time. The output is plai
 
 The three other designs stay in the repo as prototypes. They use demo drawings with made-up data, captioned "Illustration · sample data".
 
-## Run it locally
+## Architecture
+
+```text
+supabase/migrations + supabase/seed.sql
+        -> PostgreSQL (content tables)
+        -> lib/content.ts (the only module that reads the database; runs during `next build` only)
+        -> next build with output: "export"
+        -> out/          (all designs, local preview with Wrangler on port 8787)
+        -> out-public/   (design D only, from scripts/build-public.mjs)
+        -> Cloudflare Pages (static files only, no server code)
+```
+
+- `lib/content.ts` reads every table once per build, caches the result, and checks the row counts and the story structure before any page renders.
+- `next.config.ts` sets `output: "export"`, so the build writes plain files.
+- `wrangler.jsonc` and `wrangler.public.jsonc` are asset-only configs with no Worker script. They serve `out/` and `out-public/` for the local previews.
+
+## System Workflow
+
+1. Change rows in the database (or edit `supabase/seed.sql` and run `npm run db:seed`).
+2. Run `npm run build`. `lib/content.ts` reads the database and the build guard checks the content.
+3. Run `npm run preview` and the checks in [Testing & Evaluation](#testing--evaluation) against http://localhost:8787.
+4. Copy the CV and resume PDFs in with `npm run media:import-cv`, then run `npm run build:public`.
+5. Run `npm run preview:public` and the checks with `--public` against http://localhost:8788.
+6. Deploy `out-public/` with Wrangler, then run `npm run check:routes -- https://suphanut.pages.dev --public`.
+
+To publish new PDFs, `npm run release:cv` copies the approved PDFs, runs the public build, deploys, and checks the live PDFs after the deploy.
+
+## Tech Stack
+
+- Next.js 16 (App Router, `output: "export"`), React 19, TypeScript
+- PostgreSQL 15 or later, read with `pg` during `next build` only (`lib/content.ts`)
+- Cloudflare Pages for the public site, and Wrangler for the local preview
+- Playwright Core with your installed Google Chrome, for the browser checks and screenshots
+- `sharp`, for converting images to WebP
+
+## Quick Start
 
 You need Node.js 22, npm, PostgreSQL 15 or later with `psql`, and Google Chrome (only for the checks).
 
@@ -69,7 +107,30 @@ npm run build       # reads the database, writes out/
 npm run preview     # http://localhost:8787
 ```
 
-## Build the public site and deploy it
+## Configuration
+
+Set these in your shell or secret store. Never write the values into a file in the repo. Git ignores every `.env*` file except `.env.example`.
+
+| Variable | Used by | What it does |
+|---|---|---|
+| `DATABASE_URL` | `npm run build`, `npm run build:public`, `npm run release:cv`, `npm run db:migrate`, `npm run db:seed` | PostgreSQL connection string. The build fails without it. |
+| `PORTFOLIO_PUBLIC` | `lib/content.ts` | `1` makes a public build: it drops rows not approved for publication, lets search engines index the page, and sets the page title and description. `npm run build:public` sets it for you. |
+| `CLOUDFLARE_API_TOKEN` | `npm run release:cv`, `wrangler pages deploy` | Cloudflare credential for the deploy. |
+| `PORTFOLIO_APPROVED` | `npm run release:cv` | Default path of the QA approval file, used when `--approved` is not given. |
+
+Other files:
+
+- [`lib/downloads.json`](lib/downloads.json): the file names of the CV and resume PDFs.
+- `scripts/leak-rules.local.json`: the private word list for `check:leaks`. Git ignores it. Start from [`scripts/leak-rules.example.json`](scripts/leak-rules.example.json). Pass another path with `--rules <file>`.
+- [`wrangler.jsonc`](wrangler.jsonc) and [`wrangler.public.jsonc`](wrangler.public.jsonc): the local preview configs for `out/` and `out-public/`.
+
+## Usage
+
+### Edit the content
+
+Change rows in the database, then build again. [docs/content-model.md](docs/content-model.md) describes the tables and the rules for each row.
+
+### Build the public site
 
 The public build contains design D only.
 
@@ -81,8 +142,6 @@ npm run build:public      # writes out-public/
 npm run preview:public    # http://localhost:8788
 ```
 
-To publish new PDFs, use `npm run release:cv` instead of the manual steps. It releases only the files whose sha256 QA approved, and it checks the live site after the deploy. See [docs/release-cv.md](docs/release-cv.md).
-
 `npm run build:public` ([`scripts/build-public.mjs`](scripts/build-public.mjs)) works on a copy of the sources in `.public-build/`. On that copy, it does these steps:
 
 1. It removes `/a`, `/b`, `/c`, and the chooser, and serves design D at `/`.
@@ -92,41 +151,13 @@ To publish new PDFs, use `npm run release:cv` instead of the manual steps. It re
 
 The script never changes `out/` or your source tree.
 
-To deploy, set `CLOUDFLARE_API_TOKEN` in your shell or secret store, never in a file. Then run the deploy from outside the repo folder, so Wrangler does not read `wrangler.jsonc` (a Workers config):
+### Release new CV and resume PDFs
 
-```bash
-(cd /tmp && npx --prefix <path-to-repo> wrangler pages deploy <path-to-repo>/out-public \
-	--project-name suphanut --branch main --commit-dirty=true)
-npm run check:routes -- https://suphanut.pages.dev --public
-```
+To publish new PDFs, use `npm run release:cv` instead of the manual steps. It releases only the files whose sha256 QA approved, and it checks the live site after the deploy. See [docs/release-cv.md](docs/release-cv.md).
 
-## Checks
+## Project Structure
 
-Start the matching preview server before you run a check that takes a URL.
-
-| Command | What it checks |
-|---|---|
-| `npm run lint` | ESLint |
-| `npm run build` | TypeScript, and the content guard: the row count of every section and the shape of every project story |
-| `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, and `/d` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` answer 404, `/d` redirects to `/`, and the page has a title, a description, and no `noindex`. |
-| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. With `--pack`, every line on design D must match the content pack word for word. |
-| `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, or the site icon. |
-| `npm run screenshots -- <base> <out-dir> [/a,/b,/c,/d]` | Takes full-page PNGs at 1440 px and 375 px. |
-| `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server |
-
-Apart from the release script tests, there are no unit tests. The checks run against the built pages instead.
-
-Some checks read files that are not in this repo, because those files hold private details:
-
-- `check:leaks` reads its word list (company domains, internal repository names, and similar words) from `scripts/leak-rules.local.json`, which git ignores. Copy [`scripts/leak-rules.example.json`](scripts/leak-rules.example.json) to that name and put in your own words. Without the file, the check refuses to run. The check also needs a Markdown table with the n8n workflow IDs in its first column.
-- `check:pages --pack` needs the content pack, the private source document of every line on the site.
-- `check:pages` expects the CV and resume PDFs in the build (see [Build the public site and deploy it](#build-the-public-site-and-deploy-it)).
-
-## Edit the content
-
-Change rows in the database, then build again. [docs/content-model.md](docs/content-model.md) describes the tables and the rules for each row.
-
-## Repository layout
+The main folders and files:
 
 ```
 app/                 routes: page.tsx (chooser), a/, b/, c/, d/; global CSS, layout, site icon
@@ -142,15 +173,88 @@ scripts/             public build, CV release, checks, screenshots, image import
 docs/                architecture decision record, content model, banner
 ```
 
-## Limits
+## Testing & Evaluation
+
+Start the matching preview server before you run a check that takes a URL.
+
+| Command | What it checks |
+|---|---|
+| `npm run lint` | ESLint |
+| `npm run build` | TypeScript, and the content guard: the row count of every section and the shape of every project story |
+| `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, and `/d` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` answer 404, `/d` redirects to `/`, and the page has a title, a description, and no `noindex`. |
+| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. With `--pack`, every line on design D must match the content pack word for word. |
+| `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, or the site icon. |
+| `npm run screenshots -- <base> <out-dir> [/a,/b,/c,/d]` | Takes full-page PNGs at 1440 px and 375 px. |
+| `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server |
+
+Apart from the release script tests, there are no unit tests. The checks run against the built pages instead. The repo has no CI configuration; you run the checks by hand.
+
+Some checks read files that are not in this repo, because those files hold private details:
+
+- `check:leaks` reads its word list (company domains, internal repository names, and similar words) from `scripts/leak-rules.local.json`, which git ignores. Copy [`scripts/leak-rules.example.json`](scripts/leak-rules.example.json) to that name and put in your own words. Without the file, the check refuses to run. The check also needs a Markdown table with the n8n workflow IDs in its first column.
+- `check:pages --pack` needs the content pack, the private source document of every line on the site.
+- `check:pages` expects the CV and resume PDFs in the build (see [Build the public site](#build-the-public-site)).
+
+## Deployment
+
+To deploy, set `CLOUDFLARE_API_TOKEN` in your shell or secret store, never in a file. Then run the deploy from outside the repo folder, so Wrangler does not read `wrangler.jsonc` (a Workers config):
+
+```bash
+(cd /tmp && npx --prefix <path-to-repo> wrangler pages deploy <path-to-repo>/out-public \
+	--project-name suphanut --branch main --commit-dirty=true)
+npm run check:routes -- https://suphanut.pages.dev --public
+```
+
+`npm run release:cv` builds, deploys, and checks in one command when the PDFs change. See [docs/release-cv.md](docs/release-cv.md).
+
+## Monitoring & Observability
+
+The live site is static files and has no logging, metrics, or health endpoint. After a deploy, `npm run check:routes -- https://suphanut.pages.dev --public` checks the live routes. `npm run release:cv` downloads each PDF from the live site and compares its sha256 with the approved value, with up to 5 tries.
+
+## Security
+
+- The live site has no server code, no database connection, and no secret.
+- `lib/content.ts` imports `server-only`, so the database code cannot end up in a browser bundle.
+- `DATABASE_URL` and `CLOUDFLARE_API_TOKEN` come from the environment only. Git ignores every `.env*` file except `.env.example`.
+- Git ignores `public/*.pdf`, because the CV and resume carry a phone number.
+- `npm run check:leaks` scans the build for home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and your private word list.
+- `next.config.ts` turns off production browser source maps and the `X-Powered-By` header.
+- The prototype build tells search engines not to index the pages. Only the public build allows indexing.
+
+## Troubleshooting
+
+| Message or symptom | Fix |
+|---|---|
+| `DATABASE_URL is not set: the build reads content from PostgreSQL.` | Export `DATABASE_URL` in your shell (see [Quick Start](#quick-start)). |
+| `profile table is empty: run supabase/seed.sql` | Run `npm run db:migrate`, then `npm run db:seed`. |
+| `missing in public/: ... Run npm run media:import-cv -- <cv-dir> first` | Copy the PDFs in with `npm run media:import-cv -- <folder-with-the-pdfs>`. |
+| `no rules file at ...` from `check:leaks` | Copy `scripts/leak-rules.example.json` to `scripts/leak-rules.local.json` and fill it in. |
+| `next.config.ts changed shape; update build-public.mjs` | `build-public.mjs` edits a copy of `next.config.ts`. Update the script to match your change. |
+| A build error that names a project slug and a story step | Fix that row in the database so the story has the shape in [docs/content-model.md](docs/content-model.md). |
+| Wrangler deploys with the wrong config | Run the deploy from outside the repo folder, as in [Deployment](#deployment). |
+
+## Known Limitations
 
 - The content is in English only.
 - A content change needs a new build and a new deploy. The live site never reads the database.
 - The machine that builds the site needs network access to the database.
 - `check:pages --pack` and the full leak check depend on private files. You cannot run them unchanged in a fresh clone.
 
-## Licence
+## Contributing
+
+This is a personal project. Open an issue to report a bug or suggest a change.
+
+## Documentation
+
+- Live site: https://suphanut.pages.dev
+- [ADR 0001: static export](docs/adr/0001-static-export-on-cloudflare-workers-assets.md) (in Thai)
+- [Content model](docs/content-model.md): the tables and the rules for each row
+- [Release the CV and resume PDFs](docs/release-cv.md)
+
+## License & Ownership
 
 The code is under the [MIT License](LICENSE).
 
 The MIT License does not cover the content. The text in `supabase/seed.sql` and `lib/copy.ts`, the profile photo and illustrations in `public/d/`, the demo drawings in `public/demo/`, the site icon, and `docs/banner.png` are © 2026 Suphanut Meeyindee, all rights reserved. Replace them with your own before you publish a site built from this code.
+
+Maintained by fluke-suphanut.
