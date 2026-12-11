@@ -1,6 +1,6 @@
 // Server parts of /f: cards, case-study bodies, legend and icons. No state, so no client JavaScript.
 import type { CSSProperties, ReactNode } from "react";
-import { featureGroups, type Automation, type Bullet, type Grade, type Project, type StoryLine } from "@/lib/content";
+import { featureGroups, isPublicBuild, type Automation, type Bullet, type Grade, type Project, type StoryLine } from "@/lib/content";
 import { CAPTION, D_LABELS, F_LABELS, GRADE_TEXT } from "@/lib/copy";
 import { EvidenceBadge, Glued } from "@/components/shared";
 
@@ -30,7 +30,15 @@ export type CaseKey = `featured:${number}` | `card:${number}` | `auto:${number}`
 const ALL_KEY: CaseKey = "all";
 const autoKey = (i: number): CaseKey => `auto:${i}`;
 
+// Grade badges and their legend show in the local build only. The public site shows none, as design D did
+// after the 2026-11-26 fact check (EM decision 2026-12-11, f2-public-root); the grade stays in the DB, and the
+// footnote under the numbers takes the legend's place.
+export const SHOW_GRADES = !isPublicBuild;
+
+export const Badge = ({ grade }: { grade: Grade | null | undefined }) => (SHOW_GRADES && grade ? <EvidenceBadge grade={grade} /> : null);
+
 export function Legend({ as: Tag = "p", className = "legend", style }: { as?: "p" | "span"; className?: string; style?: CSSProperties }) {
+  if (!SHOW_GRADES) return null;
   return (
     <Tag className={className} style={style}>
       <span className="nowrap">
@@ -43,7 +51,7 @@ export function Legend({ as: Tag = "p", className = "legend", style }: { as?: "p
   );
 }
 
-export const Graded = ({ text, grade }: { text: string; grade: Grade | null }) => <Glued text={text} grade={grade} />;
+export const Graded = ({ text, grade }: { text: string; grade: Grade | null }) => <Glued text={text} grade={SHOW_GRADES ? grade : null} />;
 
 /* ------------------------------------------------------------------ icons (our own drawings) */
 const svg = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
@@ -157,7 +165,7 @@ export function WorkCard({ project, openKey }: { project: Project; openKey: Case
         </h3>
         <p className="detail">{lead?.body}</p>
         <p className="foot">
-          {lead?.grade && <EvidenceBadge grade={lead.grade} />}
+          <Badge grade={lead?.grade} />
           <span>{project.status}</span>
         </p>
       </div>

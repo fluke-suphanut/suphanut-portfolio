@@ -115,7 +115,7 @@ Set these in your shell or secret store. Never write the values into a file in t
 | Variable | Used by | What it does |
 |---|---|---|
 | `DATABASE_URL` | `npm run build`, `npm run build:public`, `npm run release:cv`, `npm run db:migrate`, `npm run db:seed` | PostgreSQL connection string. The build fails without it. |
-| `PORTFOLIO_PUBLIC` | `lib/content.ts` | `1` makes a public build: it drops rows not approved for publication, lets search engines index the page, and sets the page title and description. `npm run build:public` sets it for you. |
+| `PORTFOLIO_PUBLIC` | `lib/content.ts` | `1` makes a public build: it drops rows not approved for publication, lets search engines index the page, sets the page title and description, and hides the grade badges and their legend. `npm run build:public` sets it for you. |
 | `CLOUDFLARE_API_TOKEN` | `npm run release:cv`, `wrangler pages deploy` | Cloudflare credential for the deploy. |
 | `PORTFOLIO_APPROVED` | `npm run release:cv` | Default path of the QA approval file, used when `--approved` is not given. |
 
@@ -147,7 +147,7 @@ npm run preview:public    # http://localhost:8788
 
 1. It removes `/a`, `/b`, `/c`, `/d`, and the chooser, and serves design F at `/`.
 2. It writes `_redirects`, so `/d` and `/f` answer with a 301 to `/`.
-3. It builds with `PORTFOLIO_PUBLIC=1`. That setting drops rows that are not approved for publication, allows search engines to index the page, and sets the page title and description.
+3. It builds with `PORTFOLIO_PUBLIC=1`. That setting drops rows that are not approved for publication, allows search engines to index the page, sets the page title and description, and hides the grade badges and their legend (the footnote under the numbers stays).
 4. It moves the result to `out-public/`.
 
 The script never changes `out/` or your source tree.
@@ -183,7 +183,7 @@ Start the matching preview server before you run a check that takes a URL.
 | `npm run lint` | ESLint |
 | `npm run build` | TypeScript, and the content guard: the row count of every section and the shape of every project story |
 | `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, `/d`, and `/f` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` answer 404, `/d` and `/f` redirect to `/`, and the page has a title, a description, and no `noindex`. |
-| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. Design F is checked at `/f`, or at `/` with `--public`: its sections and counts, the Playground view, the downloads, and on the public page no "Prototype" in the title or the description and no "Prototype F2" label in the text. With `--pack` (local build only), every line on design D must match the content pack word for word. |
+| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. Design F is checked at `/f`, or at `/` with `--public`: its sections and counts, the Playground view, the downloads, and on the public page no "Prototype" in the title or the description, no "Prototype F2" label in the text, and no grade badges, also in the case-study dialogs. With `--pack` (local build only), every line on design D must match the content pack word for word. |
 | `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, or the site icon. |
 | `npm run screenshots -- <base> <out-dir> [/a,/b,/c,/d]` | Takes full-page PNGs at 1440 px and 375 px. |
 | `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server, and of the `/f` Playground demo logic |

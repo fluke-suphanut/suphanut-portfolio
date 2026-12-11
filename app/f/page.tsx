@@ -6,7 +6,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getContent, isPublicBuild, type Project } from "@/lib/content";
 import { AUTOMATION_LEAD, D_LABELS, DOWNLOADS, F_LABELS, sectionTitle } from "@/lib/copy";
-import { EvidenceBadge } from "@/components/shared";
 import { CitationDemo, DemoStage, QueueDemo, SearchDemo, SloDemo } from "./demos";
 import { lexend } from "./fonts";
 import {
@@ -15,6 +14,7 @@ import {
   ArrowUpRight,
   AutoBody,
   AutoCard,
+  Badge,
   CardBody,
   Chevron,
   FeaturedBody,
@@ -24,6 +24,7 @@ import {
   NameCard,
   NetworkDot,
   Shapes,
+  SHOW_GRADES,
   ViewAllCard,
   WorkCard,
   type CaseKey,
@@ -226,7 +227,7 @@ export default async function FPage() {
               <div key={m.value} className="metric">
                 <p className="v">{m.value}</p>
                 <p className="l">{m.label}</p>
-                <EvidenceBadge grade={m.grade} />
+                <Badge grade={m.grade} />
               </div>
             ))}
           </div>
@@ -293,7 +294,9 @@ export default async function FPage() {
       <footer className="col foot-note">
         <p>
           {!isPublicBuild && `${L.name} · `}
-          {profile.name} · <Legend as="span" style={{ display: "inline-flex" }} />
+          {profile.name}
+          {SHOW_GRADES && " · "}
+          <Legend as="span" style={{ display: "inline-flex" }} />
         </p>
       </footer>
     </>

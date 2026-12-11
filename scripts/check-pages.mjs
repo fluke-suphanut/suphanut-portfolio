@@ -8,7 +8,8 @@
 //   extra is shown.
 //   F (the public home since decision f2-public-root, 2026-12-11; /f in the local build): landing sections and
 //   counts, the Playground view, CV and resume downloads, demo captions, reduced motion, and on the public page
-//   no "Prototype" in the title or the description and no "Prototype F2" label in the visible text.
+//   no "Prototype" in the title or the description, no "Prototype F2" label in the visible text, and no grade
+//   badges (F-grades, as D-grades).
 // Usage: node scripts/check-pages.mjs [base=http://localhost:8787] [--pack <content-pack.md>] [--public]
 //   --public: the public build (default base :8788); F is checked at `/`, and /a-/d and /f are not opened.
 import { readFile } from "node:fs/promises";
@@ -342,6 +343,41 @@ try {
       check("F", F, 'public: no "Prototype" in the title or the description, no "Prototype F2" label in the text; indexable',
         !/prototype/i.test(meta.title + meta.description) && meta.label.length === 0 && !/noindex/.test(meta.robots) && !!meta.title && !!meta.description,
         JSON.stringify(meta));
+    }
+
+    // ---- F grades: like D-grades on the public page (no badge, grade attribute, legend or grade words anywhere,
+    // including the hidden Playground view and every case-study dialog; the footnote under the numbers instead).
+    // The local build keeps the badges for internal review.
+    const grades = () =>
+      page.evaluate(() => ({
+        badges: document.querySelectorAll(".badge").length,
+        dataGrade: document.querySelectorAll("[data-grade]").length,
+        legend: document.querySelectorAll(".legend").length,
+        words: (document.body.textContent.match(/✅|⚠️|\bestimated\b|counted from real data|read from docs/g) ?? []).length,
+        footnote: document.querySelectorAll("#numbers .note").length,
+      }));
+    const g = await grades();
+    const keys = await page.$$eval("[data-open]", (els) => [...new Set(els.map((e) => e.dataset.open))]);
+    const inDialogs = [];
+    for (const key of keys) {
+      // the opener may sit outside the rail's visible part, and React may still be hydrating: click it from the
+      // DOM until the dialog shows its body
+      await page.waitForFunction((k) => {
+        document.querySelector(`[data-open="${k}"]`)?.click();
+        return !!document.querySelector("#case[open] .dlg-body > *");
+      }, key, { polling: 250, timeout: 10000 });
+      const d = await grades();
+      inDialogs.push({ key, badges: d.badges, legend: d.legend, words: d.words });
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("#case[open]"));
+    }
+    const dialogsClean = inDialogs.every((d) => d.badges === 0 && d.legend === 0 && d.words === 0);
+    if (isPublic) {
+      check("F-grades", F, `0 grade badges on the page and in ${keys.length} dialogs (found ${g.badges}), footnote under the numbers`,
+        g.badges === 0 && g.dataGrade === 0 && g.legend === 0 && g.words === 0 && g.footnote === 1 && keys.length > 0 && dialogsClean,
+        JSON.stringify({ ...g, dialogs: inDialogs.filter((d) => d.badges || d.legend || d.words) }));
+    } else {
+      check("F-grades", F, `local build keeps the badges (${g.badges}) and the legend (${g.legend})`, g.badges > 0 && g.legend > 0 && g.footnote === 1, JSON.stringify(g));
     }
 
     // CV in the hero and in About, CV and resume in Contact; every link downloads a served PDF under its own name
