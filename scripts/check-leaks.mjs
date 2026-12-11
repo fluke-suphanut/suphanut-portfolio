@@ -2,7 +2,9 @@
 // Usage: node scripts/check-leaks.mjs <n8n-inventory.md> [dir=out] [--images <assets/generated/README.md>]
 //   --images (AC D6): every image file in the build must be a storybook-public demo drawing (out/demo/),
 //   a file named in the generated-images README (out/d/), or a site icon file listed in its "Site icon (D6b)"
-//   section and byte-identical to the copy in its icon/ folder.
+//   section and byte-identical to the copy in its icon/ folder, or the link-preview image (lib/share.json, drawn by
+//   scripts/og-image.mjs from the listed portrait cutout): a PNG at the root of the size named there, with no
+//   metadata chunks (no EXIF, ICC, XMP or text).
 //   --rules <file>: the private word list (default scripts/leak-rules.local.json, git-ignored). It holds the
 //   owner's real names (domains, internal repo names, provenance file names) so they never enter the repo.
 //   Start from scripts/leak-rules.example.json. The scan refuses to run without a rules file.
@@ -130,18 +132,34 @@ if (imagesReadme) {
     return readme.includes(name) || readme.includes(`${stem}-{`) ||
       (!!size && readme.split("\n").some((l) => l.includes(`${stem}-`) && l.includes(`-${size}.webp`)));
   };
+  // Share image: only the chunks needed to draw it (pHYs is the pixel density), so nothing about the source travels.
+  const SHARE = JSON.parse(await readFile(path.join(import.meta.dirname, "../lib/share.json"), "utf8"));
+  const PNG_CHUNKS = new Set(["IHDR", "PLTE", "tRNS", "pHYs", "IDAT", "IEND"]);
+  const cleanSharePng = (buf) => {
+    if (!buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return false;
+    if (buf.readUInt32BE(16) !== SHARE.image.width || buf.readUInt32BE(20) !== SHARE.image.height) return false;
+    for (let i = 8; i < buf.length; ) {
+      const len = buf.readUInt32BE(i);
+      if (!PNG_CHUNKS.has(buf.toString("latin1", i + 4, i + 8))) return false;
+      i += 12 + len;
+    }
+    return buf.length <= SHARE.image.maxBytes;
+  };
+  const shareOk = images.includes(SHARE.image.file) && cleanSharePng(await readFile(path.join(dir, SHARE.image.file)));
   const verdict = images.map((rel) => {
     const name = path.basename(rel);
     const icon = iconOf(rel);
     if (icon && iconBytes.get(icon)?.equals(bytes.get(rel))) return [rel, "site icon (listed in generated README, D6b)"];
     if (rel.startsWith("demo/") && /^[a-z0-9-]+-(screen|result|flow)-(720|1440)\.webp$/.test(name)) return [rel, "storybook-public demo"];
     if (rel.startsWith("d/") && listed(name)) return [rel, "listed in generated README"];
+    if (rel === SHARE.image.file && shareOk) return [rel, "share image"];
     return [rel, null];
   });
   const bad = verdict.filter(([, why]) => !why);
   const by = (w) => verdict.filter(([, why]) => why === w).length;
   console.log(`${bad.length ? "FAIL" : "ok  "} ${String(bad.length).padStart(3)}  images not accounted for (D6): ${images.length} images = ` +
-    `${by("storybook-public demo")} demo + ${by("listed in generated README")} generated/profile + ${by("site icon (listed in generated README, D6b)")} icon`);
+    `${by("storybook-public demo")} demo + ${by("listed in generated README")} generated/profile + ${by("site icon (listed in generated README, D6b)")} icon + ` +
+    `${by("share image")} share`);
   for (const [rel] of bad) console.log(`       ${rel}`);
   total += bad.length;
 }

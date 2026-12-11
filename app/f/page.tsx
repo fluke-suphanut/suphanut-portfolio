@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getContent, isPublicBuild, type Project } from "@/lib/content";
 import { AUTOMATION_LEAD, D_LABELS, DOWNLOADS, F_LABELS, sectionTitle } from "@/lib/copy";
+import SHARE from "@/lib/share.json";
 import { CitationDemo, DemoStage, QueueDemo, SearchDemo, SloDemo } from "./demos";
 import { lexend } from "./fonts";
 import {
@@ -40,8 +41,19 @@ export async function generateMetadata(): Promise<Metadata> {
   const { profile } = await getContent();
   // Public site (the home page since decision f2-public-root): name and title, the tagline as the description,
   // as design D had it.
-  if (isPublicBuild) return { title: `${profile.name} · ${profile.title}`, description: profile.tagline };
-  return { title: `${profile.name} · ${profile.title} · ${L.name}`, description: L.description };
+  const [title, description, url] = isPublicBuild
+    ? [`${profile.name} · ${profile.title}`, profile.tagline, "/"]
+    : [`${profile.name} · ${profile.title} · ${L.name}`, L.description, "/f"];
+  // Link previews (Open Graph, Twitter/X card): the image from scripts/og-image.mjs, at absolute URLs on the site.
+  const { file, width, height } = SHARE.image;
+  const image = { url: `/${file}`, width, height, alt: `${profile.name} · ${profile.title}` };
+  return {
+    metadataBase: new URL(SHARE.site),
+    title,
+    description,
+    openGraph: { type: "website", url, title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
 }
 
 // Shows the view the URL asks for before React hydrates, so /f#playground never flashes the landing page.

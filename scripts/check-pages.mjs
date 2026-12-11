@@ -9,14 +9,17 @@
 //   F (the public home since decision f2-public-root, 2026-12-11; /f in the local build): landing sections and
 //   counts, the Playground view, CV and resume downloads, demo captions, reduced motion, and on the public page
 //   no "Prototype" in the title or the description, no "Prototype F2" label in the visible text, and no grade
-//   badges (F-grades, as D-grades).
+//   badges (F-grades, as D-grades). F-share: the link preview (Open Graph and Twitter card, lib/share.json) points
+//   at absolute URLs on the site, and the image is served by this build as a 1200x630 PNG without metadata.
 // Usage: node scripts/check-pages.mjs [base=http://localhost:8787] [--pack <content-pack.md>] [--public]
 //   --public: the public build (default base :8788); F is checked at `/`, and /a-/d and /f are not opened.
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
+import sharp from "sharp";
 import { parsePack } from "./content-pack.mjs";
 
 const DOWNLOADS = JSON.parse(await readFile(new URL("../lib/downloads.json", import.meta.url), "utf8"));
+const SHARE = JSON.parse(await readFile(new URL("../lib/share.json", import.meta.url), "utf8"));
 
 const argv = process.argv.slice(2);
 const packAt = argv.indexOf("--pack");
@@ -344,6 +347,34 @@ try {
         !/prototype/i.test(meta.title + meta.description) && meta.label.length === 0 && !/noindex/.test(meta.robots) && !!meta.title && !!meta.description,
         JSON.stringify(meta));
     }
+
+    // ---- F-share: what Facebook, LINE and X read for the link preview. The URLs are absolute on the live site;
+    // the image itself is fetched from this build (same path), since the live site may still serve the old build.
+    const og = await page.evaluate(() => {
+      const m = (k) => document.querySelector(`meta[property="${k}"], meta[name="${k}"]`)?.content ?? "";
+      return {
+        type: m("og:type"), url: m("og:url"), title: m("og:title"), description: m("og:description"),
+        image: m("og:image"), width: m("og:image:width"), height: m("og:image:height"), alt: m("og:image:alt"),
+        card: m("twitter:card"), twitterImage: m("twitter:image"),
+      };
+    });
+    const onSite = (u) => URL.canParse(u) && new URL(u).origin === new URL(SHARE.site).origin;
+    const want = SHARE.image;
+    check("F-share", F, `og tags: type website, url ${new URL(F, SHARE.site).href}, title and description as the page, image absolute ${want.width}x${want.height} with alt`,
+      og.type === "website" && URL.canParse(og.url) && new URL(og.url).href === new URL(F, SHARE.site).href &&
+        og.title === meta.title && og.description === meta.description &&
+        onSite(og.image) && new URL(og.image).pathname === `/${want.file}` &&
+        og.width === String(want.width) && og.height === String(want.height) && !!og.alt,
+      JSON.stringify(og));
+    check("F-share", F, "twitter:card summary_large_image with the same image", og.card === "summary_large_image" && og.twitterImage === og.image,
+      JSON.stringify({ card: og.card, image: og.twitterImage }));
+    const ogRes = onSite(og.image) ? await fetch(new URL(new URL(og.image).pathname, base)) : null;
+    const ogBytes = ogRes?.ok ? Buffer.from(await ogRes.arrayBuffer()) : Buffer.alloc(0);
+    const im = ogBytes.length ? await sharp(ogBytes).metadata() : {};
+    check("F-share", F, `image served: 200, PNG ${want.width}x${want.height}, <= ${want.maxBytes} bytes, no EXIF/ICC/XMP`,
+      ogRes?.status === 200 && im.format === "png" && im.width === want.width && im.height === want.height &&
+        ogBytes.length <= want.maxBytes && !im.exif && !im.icc && !im.xmp && !im.iptc && !im.comments?.length,
+      JSON.stringify({ status: ogRes?.status, type: ogRes?.headers.get("content-type"), format: im.format, w: im.width, h: im.height, bytes: ogBytes.length }));
 
     // ---- F grades: like D-grades on the public page (no badge, grade attribute, legend or grade words anywhere,
     // including the hidden Playground view and every case-study dialog; the footnote under the numbers instead).

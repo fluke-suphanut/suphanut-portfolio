@@ -152,6 +152,16 @@ npm run preview:public    # http://localhost:8788
 
 The script never changes `out/` or your source tree.
 
+### Update the link-preview image
+
+When someone shares the site link, Facebook, LINE and X show `public/og-image.png` (1200×630). The page metadata points to it at the site address in [`lib/share.json`](lib/share.json). The image is drawn from the hero of design F: the title in large faint capitals, the black-and-white portrait, and the name card. So after you change the name, the title or the portrait, draw it again and rebuild:
+
+```bash
+npm run build:public && npm run preview:public       # in one terminal
+node scripts/og-image.mjs http://localhost:8788/     # in another; writes public/og-image.png without metadata
+npm run build:public
+```
+
 ### Release new CV and resume PDFs
 
 To publish new PDFs, use `npm run release:cv` instead of the manual steps. It releases only the files whose sha256 QA approved, and it checks the live site after the deploy. See [docs/release-cv.md](docs/release-cv.md).
@@ -183,8 +193,8 @@ Start the matching preview server before you run a check that takes a URL.
 | `npm run lint` | ESLint |
 | `npm run build` | TypeScript, and the content guard: the row count of every section and the shape of every project story |
 | `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, `/d`, and `/f` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` answer 404, `/d` and `/f` redirect to `/`, and the page has a title, a description, and no `noindex`. |
-| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. Design F is checked at `/f`, or at `/` with `--public`: its sections and counts, the Playground view, the downloads, and on the public page no "Prototype" in the title or the description, no "Prototype F2" label in the text, and no grade badges, also in the case-study dialogs. With `--pack` (local build only), every line on design D must match the content pack word for word. |
-| `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, or the site icon. |
+| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. Design F is checked at `/f`, or at `/` with `--public`: its sections and counts, the Playground view, the downloads, on the public page no "Prototype" in the title or the description, no "Prototype F2" label in the text, and no grade badges, also in the case-study dialogs, and the link preview: Open Graph and `twitter:card summary_large_image` tags with absolute URLs, and the image served as a 1200×630 PNG without metadata. With `--pack` (local build only), every line on design D must match the content pack word for word. |
+| `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, the site icon, or the link-preview image (a 1200×630 PNG without metadata). |
 | `npm run screenshots -- <base> <out-dir> [/a,/b,/c,/d]` | Takes full-page PNGs at 1440 px and 375 px. |
 | `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server, and of the `/f` Playground demo logic |
 
