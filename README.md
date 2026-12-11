@@ -4,7 +4,7 @@
 
 ## Overview
 
-The source of [suphanut.pages.dev](https://suphanut.pages.dev), the portfolio of Suphanut Meeyindee, an AI engineer. The site is one static page in an editorial poster style: colour bands, a profile photo, hand-drawn marks, and six project stories told as problem, approach, result, and impact.
+The source of [suphanut.pages.dev](https://suphanut.pages.dev), the portfolio of Suphanut Meeyindee, an AI engineer. The site is one static page (design F): a landing page with a profile photo, project and n8n card rails, and case studies told as problem, approach, result, and impact, plus a Playground of four demos that run in the browser on sample data.
 
 The text lives in PostgreSQL and is read once, at build time. The output is plain HTML, CSS, and images, so the live site has no server code, no database connection, and no secret.
 
@@ -16,10 +16,10 @@ The text lives in PostgreSQL and is read once, at build time. The output is plai
 
 ## Key Features
 
-- One static page (design D) with six project stories, each told as problem, approach, result, and impact.
+- One static page (design F) with nine project cards, each opening a case study, and a Playground of four demos on sample data (`/#playground`).
 - **Download CV** and **Download resume** buttons. The PDFs are copied in at build time and are not in the repo.
 - A build guard that fails the build when a section has the wrong row count or a project story has the wrong shape.
-- A public build that keeps design D only and drops rows that are not approved for publication.
+- A public build that keeps design F only and drops rows that are not approved for publication.
 - A CV release command that ships only the PDFs whose sha256 QA approved.
 - Browser checks, a leak check, and screenshots that run against the built pages.
 
@@ -27,11 +27,11 @@ The repo also keeps these routes from the design phase:
 
 | Route | What it is | In the public build |
 |---|---|---|
-| `/d` | Design D, editorial. The design that was chosen. | Served at `/`. `/d` redirects to `/` with a 301. |
+| `/f` | Design F, a landing page with a Playground of four demos on sample data (`/f#playground`). The design that was chosen. | Served at `/`. `/f` redirects to `/` with a 301. |
 | `/a` | Design A, a dark hero with a WebGL particle network (react-three-fiber) | No (404) |
 | `/b` | Design B, a scroll story along a pipeline (GSAP ScrollTrigger) | No (404) |
 | `/c` | Design C, typographic, with big numbers and evidence badges | No (404) |
-| `/f` | Design F, a landing page with a Playground of four demos on sample data (`/f#playground`) | No (404) |
+| `/d` | Design D, editorial. The public home until 2026-12-11. | No. `/d` redirects to `/` with a 301. |
 | `/` | A chooser that links the five designs | No |
 
 The other designs stay in the repo as prototypes. They use demo drawings with made-up data, captioned "Illustration · sample data".
@@ -44,7 +44,7 @@ supabase/migrations + supabase/seed.sql
         -> lib/content.ts (the only module that reads the database; runs during `next build` only)
         -> next build with output: "export"
         -> out/          (all designs, local preview with Wrangler on port 8787)
-        -> out-public/   (design D only, from scripts/build-public.mjs)
+        -> out-public/   (design F only, from scripts/build-public.mjs)
         -> Cloudflare Pages (static files only, no server code)
 ```
 
@@ -133,7 +133,7 @@ Change rows in the database, then build again. [docs/content-model.md](docs/cont
 
 ### Build the public site
 
-The public build contains design D only.
+The public build contains design F only.
 
 The page has **Download CV** and **Download resume** buttons. The PDFs are not in this repo, because they carry a phone number: git ignores `public/*.pdf`. Copy them in before the public build, which fails without them. The file names are in [`lib/downloads.json`](lib/downloads.json).
 
@@ -145,8 +145,8 @@ npm run preview:public    # http://localhost:8788
 
 `npm run build:public` ([`scripts/build-public.mjs`](scripts/build-public.mjs)) works on a copy of the sources in `.public-build/`. On that copy, it does these steps:
 
-1. It removes `/a`, `/b`, `/c`, `/f`, and the chooser, and serves design D at `/`.
-2. It writes `_redirects`, so `/d` answers with a 301 to `/`.
+1. It removes `/a`, `/b`, `/c`, `/d`, and the chooser, and serves design F at `/`.
+2. It writes `_redirects`, so `/d` and `/f` answer with a 301 to `/`.
 3. It builds with `PORTFOLIO_PUBLIC=1`. That setting drops rows that are not approved for publication, allows search engines to index the page, and sets the page title and description.
 4. It moves the result to `out-public/`.
 
@@ -169,7 +169,7 @@ supabase/migrations  schema in core PostgreSQL; `npm run db:migrate` applies eve
 supabase/rollback    reverse scripts, one per migration that can be undone; never applied by db:migrate
 supabase/seed.sql    the site content
 public/d/            images of design D
-public/demo/         demo drawings with made-up data, used by designs A to C
+public/demo/         demo drawings with made-up data, used by designs A to C and F
 scripts/             public build, CV release, checks, screenshots, image import
 docs/                architecture decision record, content model
 ```
@@ -182,8 +182,8 @@ Start the matching preview server before you run a check that takes a URL.
 |---|---|
 | `npm run lint` | ESLint |
 | `npm run build` | TypeScript, and the content guard: the row count of every section and the shape of every project story |
-| `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, `/d`, and `/f` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` `/f` answer 404, `/d` redirects to `/`, and the page has a title, a description, and no `noindex`. |
-| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. With `--pack`, every line on design D must match the content pack word for word. |
+| `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, `/d`, and `/f` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` answer 404, `/d` and `/f` redirect to `/`, and the page has a title, a description, and no `noindex`. |
+| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. Design F is checked at `/f`, or at `/` with `--public`: its sections and counts, the Playground view, the downloads, and on the public page no "Prototype" in the title or the description and no "Prototype F2" label in the text. With `--pack` (local build only), every line on design D must match the content pack word for word. |
 | `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, or the site icon. |
 | `npm run screenshots -- <base> <out-dir> [/a,/b,/c,/d]` | Takes full-page PNGs at 1440 px and 375 px. |
 | `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server, and of the `/f` Playground demo logic |

@@ -1,6 +1,6 @@
 {
-  // Public deploy (PM decision 2026-11-26): same Worker as wrangler.jsonc, but it serves out-public/, the
-  // output of `npm run build:public` (design D only; /a /b /c answer 404; /d redirects to /).
+  // Public deploy: same Worker as wrangler.jsonc, but it serves out-public/, the output of `npm run build:public`
+  // (design F only, decision f2-public-root 2026-12-11; /a /b /c answer 404; /d and /f redirect to /).
   // Assets only, no Worker script (ADR-0001 section 2). URL: https://suphanut-portfolio.<account>.workers.dev
   "name": "suphanut-portfolio",
   "compatibility_date": "2026-11-01",

@@ -4,7 +4,7 @@
 // Content comes from the DB through getContent(); UI text from lib/copy.ts (F_LABELS and the shared labels).
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { getContent, type Project } from "@/lib/content";
+import { getContent, isPublicBuild, type Project } from "@/lib/content";
 import { AUTOMATION_LEAD, D_LABELS, DOWNLOADS, F_LABELS, sectionTitle } from "@/lib/copy";
 import { EvidenceBadge } from "@/components/shared";
 import { CitationDemo, DemoStage, QueueDemo, SearchDemo, SloDemo } from "./demos";
@@ -37,6 +37,9 @@ const P = L.playground;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { profile } = await getContent();
+  // Public site (the home page since decision f2-public-root): name and title, the tagline as the description,
+  // as design D had it.
+  if (isPublicBuild) return { title: `${profile.name} · ${profile.title}`, description: profile.tagline };
   return { title: `${profile.name} · ${profile.title} · ${L.name}`, description: L.description };
 }
 
@@ -289,7 +292,8 @@ export default async function FPage() {
       </section>
       <footer className="col foot-note">
         <p>
-          {L.name} · {profile.name} · <Legend as="span" style={{ display: "inline-flex" }} />
+          {!isPublicBuild && `${L.name} · `}
+          {profile.name} · <Legend as="span" style={{ display: "inline-flex" }} />
         </p>
       </footer>
     </>

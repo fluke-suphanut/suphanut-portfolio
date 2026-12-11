@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { isPublicBuild } from "@/lib/content";
 import "./globals.css";
 
-// The local build holds four prototypes and stays out of search engines. The public build (PORTFOLIO_PUBLIC=1)
-// ships only the chosen design D at `/` and may be indexed; its title and description come from the D page.
+// The local build holds the prototypes and stays out of search engines. The public build (PORTFOLIO_PUBLIC=1)
+// ships only the chosen design F at `/` and may be indexed; its title and description come from the F page.
 export const metadata: Metadata = isPublicBuild
   ? {}
   : {

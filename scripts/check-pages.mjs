@@ -6,8 +6,11 @@
 //   With --pack <content-pack.md> (AC2 on /d): every text on /d that comes from the content pack (summary,
 //   hero metrics and footnote, skill groups, stories, small cards, n8n) matches it word for word, and nothing
 //   extra is shown.
+//   F (the public home since decision f2-public-root, 2026-12-11; /f in the local build): landing sections and
+//   counts, the Playground view, CV and resume downloads, demo captions, reduced motion, and on the public page
+//   no "Prototype" in the title or the description and no "Prototype F2" label in the visible text.
 // Usage: node scripts/check-pages.mjs [base=http://localhost:8787] [--pack <content-pack.md>] [--public]
-//   --public: the public build (default base :8788); D is checked at `/`, and /a-/d are not opened.
+//   --public: the public build (default base :8788); F is checked at `/`, and /a-/d and /f are not opened.
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { parsePack } from "./content-pack.mjs";
@@ -17,14 +20,19 @@ const DOWNLOADS = JSON.parse(await readFile(new URL("../lib/downloads.json", imp
 const argv = process.argv.slice(2);
 const packAt = argv.indexOf("--pack");
 const packPath = packAt >= 0 ? argv.splice(packAt, 2)[1] : undefined;
-// --public: the public build (`npm run preview:public`, :8788) serves only design D, at `/`.
+// --public: the public build (`npm run preview:public`, :8788) serves only design F, at `/`.
 const pubAt = argv.indexOf("--public");
 const isPublic = pubAt >= 0;
 if (isPublic) argv.splice(pubAt, 1);
+if (isPublic && packPath) {
+  console.error("--pack compares design D, which the public build no longer has: run it against the local build (/d)");
+  process.exit(2);
+}
 const base = argv[0] ?? (isPublic ? "http://localhost:8788" : "http://localhost:8787");
-const D = isPublic ? "/" : "/d";
-const VARIANTS = isPublic ? ["/"] : ["/a", "/b", "/c", "/d"];
-const PAGES = isPublic ? ["/"] : ["/", ...VARIANTS];
+const D = "/d";
+const F = isPublic ? "/" : "/f";
+const VARIANTS = isPublic ? [] : ["/a", "/b", "/c", "/d"];
+const PAGES = isPublic ? [F] : ["/", ...VARIANTS, F];
 // Where each page keeps its metric tiles and the summary paragraph. D moves both out of the hero
 // (design/d-editorial.md section 6: metrics in "By the numbers", summary in "About").
 const SCOPE = { [D]: { metrics: "#numbers", summary: "#about .summary" } };
@@ -52,15 +60,23 @@ async function open(route, { width = 1440, reduced = false } = {}) {
   return { page, ctx, errors };
 }
 
+// Both PDFs of lib/downloads.json, fetched from the build: status, type, and the %PDF- magic bytes.
+const servedPdfs = () =>
+  Promise.all(DOWNLOADS.map(async ({ file: f }) => {
+    const res = await fetch(new URL(`/${f}`, base));
+    const head = Buffer.from(await res.arrayBuffer()).subarray(0, 5).toString("latin1");
+    return { f, status: res.status, type: res.headers.get("content-type"), pdf: head === "%PDF-" };
+  }));
+
 try {
   // ---- AC1: chooser + sections (public: no link to the prototypes or the chooser at all)
   {
     const { page, ctx } = await open("/");
     const links = await page.$$eval("a", (as) => as.map((a) => a.getAttribute("href")));
     if (isPublic) {
-      const proto = links.filter((h) => /^\/[abcd]?$/.test(h ?? ""));
-      check("AC1", "/", "public: no links to /, /a, /b, /c or /d", proto.length === 0, proto.join(" "));
-    } else check("AC1", "/", `links to ${VARIANTS.join(" ")}`, VARIANTS.every((h) => links.includes(h)), links.join(" "));
+      const proto = links.filter((h) => /^\/[abcdf]?$/.test(h ?? ""));
+      check("AC1", "/", "public: no links to /, /a, /b, /c, /d or /f", proto.length === 0, proto.join(" "));
+    } else check("AC1", "/", `links to ${[...VARIANTS, F].join(" ")}`, [...VARIANTS, F].every((h) => links.includes(h)), links.join(" "));
     await ctx.close();
   }
   // ---- names: project titles name the work, not the real system or hardware (content-pack "Project names",
@@ -73,7 +89,7 @@ try {
         .map((h) => h.textContent.trim())
         .filter((t) => /\b(ECM|DGX|B200|Surya)\b/i.test(t)),
     );
-    const titles = await page.evaluate(() => document.querySelectorAll("#projects h3, #smaller-projects h3").length);
+    const titles = await page.evaluate(() => document.querySelectorAll("#projects h3, #smaller-projects h3, #works .w-card h3").length);
     check("names", route, `no ECM, DGX, B200 or Surya in headings (${titles} project titles)`, hits.length === 0 && (route === "/" && !isPublic ? true : titles === 9), JSON.stringify(hits));
     await ctx.close();
   }
@@ -196,11 +212,7 @@ try {
         })),
       );
       const files = DOWNLOADS.map((d) => d.file);
-      const served = await Promise.all(files.map(async (f) => {
-        const res = await fetch(new URL(`/${f}`, base));
-        const head = Buffer.from(await res.arrayBuffer()).subarray(0, 5).toString("latin1");
-        return { f, status: res.status, type: res.headers.get("content-type"), pdf: head === "%PDF-" };
-      }));
+      const served = await servedPdfs();
       const placed = ["hero", "contact"].every((w) =>
         files.every((f) => dl.some((d) => d.where === w && d.href === `/${f}` && d.download === f)));
       check("D-downloads", route, `CV and resume buttons in hero and contact (${dl.length} links), PDFs served`,
@@ -293,6 +305,101 @@ try {
     await ctx.close();
   }
 
+  // ---- F: landing sections and counts (the same rows as D: 6 projects + 3 cards, 4 n8n, 4 metrics, 27 skills in
+  // 4 groups, 3 timeline rows), downloads, demo captions, copy rules, and no "Prototype" on the public page
+  {
+    const { page, ctx, errors } = await open(F);
+    const s = await page.evaluate(() => {
+      const q = (sel) => document.querySelectorAll(sel).length;
+      return {
+        order: [...document.querySelectorAll("#landing > section[id]")].map((x) => x.id).join(" "),
+        h1: document.querySelector("#landing h1")?.textContent.trim() ?? "",
+        projects: q("#works .w-card h3"),
+        viewAll: q("#works .w-card.end"),
+        automation: q("#automation .a-card"),
+        metrics: q("#numbers .metric"),
+        skills: q("#about .chip-t"),
+        groups: q("#about .skills > p"),
+        timeline: q("#about .tl li"),
+        mailto: q('#contact a[href^="mailto:"]'),
+        playgroundHidden: document.getElementById("playground")?.hidden,
+      };
+    });
+    const ok = !!s.h1 && s.projects === 9 && s.viewAll === 1 && s.automation === 4 && s.metrics === 4 &&
+      s.skills === 27 && s.groups === 4 && s.timeline === 3 && s.mailto >= 1 && s.playgroundHidden === true;
+    check("F", F, "landing: 9 project cards + View all, 4 n8n, 4 metrics, 27 skills in 4 groups, 3 timeline rows", ok, JSON.stringify(s));
+    const order = "home about works automation numbers contact";
+    check("F", F, "section order: home, about, works, automation, numbers, contact", s.order === order, s.order);
+
+    const meta = await page.evaluate(() => ({
+      title: document.title,
+      description: document.querySelector('meta[name="description"]')?.content ?? "",
+      robots: document.querySelector('meta[name="robots"]')?.content ?? "",
+      // the page's own label ("Prototype F2"); a project whose status row says "prototype" is content, as on D
+      label: (document.body.innerText.match(/[^\n]*\bprototype F\d*\b[^\n]*/gi) ?? []).map((t) => t.trim().slice(0, 90)),
+    }));
+    if (isPublic) {
+      check("F", F, 'public: no "Prototype" in the title or the description, no "Prototype F2" label in the text; indexable',
+        !/prototype/i.test(meta.title + meta.description) && meta.label.length === 0 && !/noindex/.test(meta.robots) && !!meta.title && !!meta.description,
+        JSON.stringify(meta));
+    }
+
+    // CV in the hero and in About, CV and resume in Contact; every link downloads a served PDF under its own name
+    const dl = await page.evaluate(() =>
+      [...document.querySelectorAll("a[download]")].map((a) => ({
+        where: a.closest("#home") ? "hero" : a.closest("#about") ? "about" : a.closest("#contact") ? "contact" : "other",
+        href: a.getAttribute("href"),
+        download: a.getAttribute("download"),
+      })),
+    );
+    const files = DOWNLOADS.map((d) => d.file);
+    const served = await servedPdfs();
+    const placed =
+      ["hero", "about"].every((w) => dl.some((d) => d.where === w && d.download === files[0])) &&
+      files.every((f) => dl.some((d) => d.where === "contact" && d.download === f)) &&
+      dl.every((d) => d.href === `/${d.download}` && files.includes(d.download));
+    check("F-downloads", F, `CV in hero and About, CV and resume in Contact (${dl.length} links), PDFs served`,
+      placed && served.every((x) => x.status === 200 && x.pdf && /pdf/.test(x.type ?? "")), JSON.stringify({ dl, served }));
+
+    // demo screens on the smaller project cards carry the sample-data caption
+    const caps = await page.$$eval('img[src^="/demo/"]', (imgs) => imgs.map((img) => img.closest(".img")?.querySelector(".cap")?.textContent ?? null));
+    check("AC6", F, `all ${caps.length} demo images captioned`, caps.length > 0 && caps.every((c) => c === "Illustration · sample data"), JSON.stringify(caps));
+
+    const owner = await page.evaluate(() => (document.body.innerText.match(/[^.\n]*\bowner\b[^.\n]*/gi) ?? []).map((t) => t.trim().slice(0, 90)));
+    check("copy", F, 'no "owner" in visible text', owner.length === 0, JSON.stringify(owner));
+    // The Playground's search demo quotes lines of made-up sample documents (prototype F2 copy, approved
+    // 2026-12-11); D3 is about quotes attributed to people, so those result lines are left out.
+    const quotes = await page.evaluate(() => {
+      const main = document.querySelector("main")?.cloneNode(true);
+      main?.querySelectorAll("#playground .pg-results").forEach((el) => el.remove());
+      return {
+        blocks: main?.querySelectorAll("blockquote, q, cite, figure figcaption cite").length ?? 0,
+        curly: (main?.textContent.match(/[“”«»]/g) ?? []).length,
+      };
+    });
+    check("D3", F, "no quote blocks or quotation marks (search demo results aside)", quotes.blocks === 0 && quotes.curly === 0, JSON.stringify(quotes));
+    const anims = await page.evaluate(() => document.getAnimations().length);
+    check("AC4", F, "hero animation runs", anims > 0, `${anims} animations`);
+    check("—", F, "no page errors", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  }
+  // ---- F views: #playground opens the four demos at the top of the page; the retired #system opens the landing page
+  for (const [hash, view] of [["#playground", "playground"], ["#system", "landing"]]) {
+    const { page, ctx, errors } = await open(F + hash);
+    const v = await page.evaluate(() => ({
+      landing: !document.getElementById("landing")?.hidden,
+      playground: !document.getElementById("playground")?.hidden,
+      demos: document.querySelectorAll("#playground .pg-card").length,
+      real: document.querySelectorAll("#playground .pg-real").length,
+      system: !!document.getElementById("system"),
+      y: scrollY,
+    }));
+    const ok = v[view] && !v[view === "landing" ? "playground" : "landing"] && !v.system && v.y === 0 &&
+      v.demos === 4 && v.real === 4 && errors.length === 0;
+    check("F", F + hash, `opens the ${view} view at the top (4 demos, each with its real result)`, ok, JSON.stringify({ ...v, errors }));
+    await ctx.close();
+  }
+
   // ---- AC2 on /d against the content pack (only with --pack)
   if (packPath) {
     const pack = parsePack(await readFile(packPath, "utf8"));
@@ -364,7 +471,7 @@ try {
   }
 
   // ---- AC4 (reduced from the start): nothing moves, all content readable, final numbers in place
-  for (const route of VARIANTS) {
+  for (const route of [...VARIANTS, F]) {
     const { page, ctx } = await open(route, { reduced: true });
     await page.waitForTimeout(2500);
     const r = await page.evaluate(() => {
@@ -388,7 +495,7 @@ try {
 
   // ---- D4 / AC a11y: the skip link, once focused, must be readable (text vs its own background >= 4.5:1).
   // Its colours come from --focus / --on-focus; a variant rule like `.vX a { color }` can silently override them.
-  for (const route of VARIANTS) {
+  for (const route of [...VARIANTS, F]) {
     const { page, ctx } = await open(route, { reduced: true });
     await page.keyboard.press("Tab"); // the skip link is the first focusable element
     const r = await page.evaluate(() => {
@@ -404,7 +511,7 @@ try {
       const fg = getComputedStyle(el).color;
       const [l1, l2] = [lum(rgb(fg)), lum(rgb(bg))].sort((a, b) => b - a);
       const rect = el.getBoundingClientRect();
-      return { isSkip: el.classList.contains("skip-link"), fg, bg, ratio: +((l1 + 0.05) / (l2 + 0.05)).toFixed(2), onScreen: rect.top >= 0 && rect.bottom <= innerHeight };
+      return { isSkip: el.classList.contains("skip-link") || (el.classList.contains("skip") && !!el.closest(".vf")), fg, bg, ratio: +((l1 + 0.05) / (l2 + 0.05)).toFixed(2), onScreen: rect.top >= 0 && rect.bottom <= innerHeight };
     });
     check("D4", route, `focused skip link contrast ${r.ratio}:1 (>= 4.5)`, r.isSkip && r.onScreen && r.ratio >= 4.5, JSON.stringify(r));
     await ctx.close();
