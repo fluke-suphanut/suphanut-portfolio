@@ -31,9 +31,10 @@ The repo also keeps these routes from the design phase:
 | `/a` | Design A, a dark hero with a WebGL particle network (react-three-fiber) | No (404) |
 | `/b` | Design B, a scroll story along a pipeline (GSAP ScrollTrigger) | No (404) |
 | `/c` | Design C, typographic, with big numbers and evidence badges | No (404) |
-| `/` | A chooser that links the four designs | No |
+| `/f` | Design F, a landing page with a Playground of four demos on sample data (`/f#playground`) and its design system (`/f#system`) | No (404) |
+| `/` | A chooser that links the five designs | No |
 
-The three other designs stay in the repo as prototypes. They use demo drawings with made-up data, captioned "Illustration · sample data".
+The other designs stay in the repo as prototypes. They use demo drawings with made-up data, captioned "Illustration · sample data".
 
 ## Architecture
 
@@ -144,7 +145,7 @@ npm run preview:public    # http://localhost:8788
 
 `npm run build:public` ([`scripts/build-public.mjs`](scripts/build-public.mjs)) works on a copy of the sources in `.public-build/`. On that copy, it does these steps:
 
-1. It removes `/a`, `/b`, `/c`, and the chooser, and serves design D at `/`.
+1. It removes `/a`, `/b`, `/c`, `/f`, and the chooser, and serves design D at `/`.
 2. It writes `_redirects`, so `/d` answers with a 301 to `/`.
 3. It builds with `PORTFOLIO_PUBLIC=1`. That setting drops rows that are not approved for publication, allows search engines to index the page, and sets the page title and description.
 4. It moves the result to `out-public/`.
@@ -160,7 +161,7 @@ To publish new PDFs, use `npm run release:cv` instead of the manual steps. It re
 The main folders and files:
 
 ```
-app/                 routes: page.tsx (chooser), a/, b/, c/, d/; global CSS, layout, site icon
+app/                 routes: page.tsx (chooser), a/, b/, c/, d/, f/; global CSS, layout, site icon
 components/          shared parts (badges, demo figure, metric tile) and the motion runtime
 lib/content.ts       the only module that reads the database, and the build guard
 lib/copy.ts          interface text that is not stored in the database
@@ -181,13 +182,13 @@ Start the matching preview server before you run a check that takes a URL.
 |---|---|
 | `npm run lint` | ESLint |
 | `npm run build` | TypeScript, and the content guard: the row count of every section and the shape of every project story |
-| `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, and `/d` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` answer 404, `/d` redirects to `/`, and the page has a title, a description, and no `noindex`. |
+| `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, `/d`, and `/f` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` `/f` answer 404, `/d` redirects to `/`, and the page has a title, a description, and no `noindex`. |
 | `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. With `--pack`, every line on design D must match the content pack word for word. |
 | `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, or the site icon. |
 | `npm run screenshots -- <base> <out-dir> [/a,/b,/c,/d]` | Takes full-page PNGs at 1440 px and 375 px. |
-| `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server |
+| `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server, and of the `/f` Playground demo logic |
 
-Apart from the release script tests, there are no unit tests. The checks run against the built pages instead. The repo has no CI configuration; you run the checks by hand.
+Apart from the release script and `/f` demo tests, there are no unit tests. The checks run against the built pages instead. The repo has no CI configuration; you run the checks by hand.
 
 Some checks read files that are not in this repo, because those files hold private details:
 

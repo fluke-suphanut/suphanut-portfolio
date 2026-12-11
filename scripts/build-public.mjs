@@ -1,5 +1,5 @@
 // Public build (PM decision 2026-11-26): only the chosen design D, served at `/`.
-//   - /a, /b, /c and the prototype chooser are not built at all, so they answer 404.
+//   - /a, /b, /c, /f and the prototype chooser are not built at all, so they answer 404.
 //   - /d redirects to / (301, Workers static assets `_redirects`).
 //   - PORTFOLIO_PUBLIC=1: drops 'new_pending' rows, allows indexing, hides the links back to the chooser.
 // It builds from a copy of the sources in .public-build/ with the prototype routes removed, so the local
@@ -26,7 +26,7 @@ for (const f of ["app", "components", "lib", "public", "next.config.ts", "tsconf
 await symlink(path.join(repo, "node_modules"), path.join(stage, "node_modules"));
 
 // Routes: drop the prototypes and the chooser; D moves to a private folder (not a route) and becomes `/`.
-for (const f of ["app/a", "app/b", "app/c", "app/page.tsx", "app/fonts-c.ts", "public/demo"])
+for (const f of ["app/a", "app/b", "app/c", "app/f", "app/page.tsx", "app/fonts-c.ts", "public/demo"])
   await rm(path.join(stage, f), { recursive: true, force: true });
 await rename(path.join(stage, "app/d"), path.join(stage, "app/_d"));
 await writeFile(

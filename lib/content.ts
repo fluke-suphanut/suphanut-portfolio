@@ -9,12 +9,16 @@ export type Disclosure = "cv" | "new_pending" | "new_approved";
 
 export interface Profile {
   name: string;
+  /** short name for the wordmark (F); NULL when the owner set none */
+  nickname: string | null;
   title: string;
   tagline: string;
   summary: string;
   location: string;
   email: string;
   githubUrl: string;
+  /** degree line shown in F's contact rows */
+  education: string;
 }
 
 export interface Metric {
@@ -139,7 +143,7 @@ async function load(): Promise<Content> {
   try {
     // One client runs one query at a time (pg), so these run in sequence.
     const q = (sql: string) => db.query(sql);
-    const profile = await q(`select name, title, tagline, summary, location, email, github_url from profile where id = 1`);
+    const profile = await q(`select name, nickname, title, tagline, summary, location, email, github_url, education from profile where id = 1`);
     const metrics = await q(`select section, value, label, grade, disclosure from metrics order by section, position`);
     const projects = await q(`select slug, kind, title, status, summary, summary_grade, stack, demo_prefix, demo_product,
                                      disclosure
@@ -208,12 +212,14 @@ async function load(): Promise<Content> {
     const content: Content = {
       profile: {
         name: p.name,
+        nickname: p.nickname ?? null,
         title: p.title,
         tagline: p.tagline,
         summary: p.summary,
         location: p.location,
         email: p.email,
         githubUrl: p.github_url,
+        education: p.education,
       },
       heroMetrics: allMetrics.filter((m) => m.section === "hero").map(stripSection),
       featured: allProjects.filter((x) => x.kind === "featured"),
