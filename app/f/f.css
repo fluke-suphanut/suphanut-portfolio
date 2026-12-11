@@ -65,6 +65,9 @@
 .vf [lang="th"] { font-family: var(--font-th); }
 .vf [id] { scroll-margin-top: 0; } /* globals.css gives every id 80px */
 .vf section[id], .vf [id^="ds-"] { scroll-margin-top: calc(var(--nav-h) + var(--space-4)); }
+/* #playground and #system are views that start right under the sticky nav, so the browser's own
+   fragment scroll on a direct load must land at scrollY 0, not 60px down */
+.vf #playground, .vf #system { scroll-margin-top: var(--nav-h); }
 .vf .col { width: var(--col); margin-inline: auto; }
 
 /* ----------------------------------------------------------------- app/globals.css rules that F must not inherit */
