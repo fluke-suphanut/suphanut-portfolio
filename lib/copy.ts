@@ -95,7 +95,6 @@ export const F_LABELS = {
     copyEmail: "Copy email",
     copied: "Email copied",
   },
-  designSystem: "Design system",
   backToTop: "Back to top",
   dialog: {
     close: "Close",

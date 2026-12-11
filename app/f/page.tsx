@@ -1,6 +1,6 @@
 // F · Playground (prototype F2, Shared/portfolio-site/prototype-f2-playground-2026-12-11): a landing page in the
-// reference site's tone, a Playground of four demos on sample data (#playground) and the Design system (#system,
-// linked from the footer). One route, three views switched by the URL hash, as in the prototype.
+// reference site's tone and a Playground of four demos on sample data (#playground). One route, two views switched
+// by the URL hash, as in the prototype.
 // Content comes from the DB through getContent(); UI text from lib/copy.ts (F_LABELS and the shared labels).
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -8,7 +8,7 @@ import { getContent, type Project } from "@/lib/content";
 import { AUTOMATION_LEAD, D_LABELS, DOWNLOADS, F_LABELS, sectionTitle } from "@/lib/copy";
 import { EvidenceBadge } from "@/components/shared";
 import { CitationDemo, DemoStage, QueueDemo, SearchDemo, SloDemo } from "./demos";
-import { lexend, plexThai } from "./fonts";
+import { lexend } from "./fonts";
 import {
   AllBody,
   ArrowDown,
@@ -30,7 +30,6 @@ import {
 } from "./parts";
 import { realLines, REAL_STARTS, type DemoId } from "./playground-logic";
 import Shell from "./shell";
-import System from "./system";
 import "./f.css";
 
 const L = F_LABELS;
@@ -42,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Shows the view the URL asks for before React hydrates, so /f#playground never flashes the landing page.
-const VIEW_BOOT = `(function(){try{var h=location.hash,v=h==="#system"||h.indexOf("#ds-")===0?"system":h==="#playground"?"playground":"landing";if(v!=="landing")["landing","system","playground"].forEach(function(id){var e=document.getElementById(id);if(e)e.hidden=id!==v})}catch(e){}})();`;
+const VIEW_BOOT = `(function(){try{if(location.hash==="#playground")["landing","playground"].forEach(function(id){var e=document.getElementById(id);if(e)e.hidden=id!=="playground"})}catch(e){}})();`;
 
 // The project each demo belongs to; its title is the demo's kicker and opens its case study.
 const DEMO_PROJECT: Record<DemoId, string> = {
@@ -290,7 +289,7 @@ export default async function FPage() {
       </section>
       <footer className="col foot-note">
         <p>
-          {L.name} · {profile.name} · <a href="#system">{L.designSystem}</a> · <Legend as="span" style={{ display: "inline-flex" }} />
+          {L.name} · {profile.name} · <Legend as="span" style={{ display: "inline-flex" }} />
         </p>
       </footer>
     </>
@@ -329,7 +328,7 @@ export default async function FPage() {
   );
 
   return (
-    <div className={`vf ${lexend.variable} ${plexThai.variable}`}>
+    <div className={`vf ${lexend.variable}`}>
       <a className="skip" href="#main">
         {L.skip}
       </a>
@@ -337,7 +336,6 @@ export default async function FPage() {
         wordmark={wordmark}
         email={profile.email}
         landing={landing}
-        system={<System content={content} />}
         playground={playground}
         bodies={bodies}
       />

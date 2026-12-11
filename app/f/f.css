@@ -1,9 +1,7 @@
 
 /* F · Playground (prototype F2, ported 2026-12-11). Everything is scoped under .vf.
    TOKENS. Colour, size, spacing and breakpoint values follow the reference design-system page; names and
-   components are ours. Deviations (AA contrast) are listed in the Design system view (#system).
-   The Design system view reads its swatches, type sizes and spacing from this file at build time (system.tsx):
-   keep tokens as `--name: #RRGGBB;` and type classes as `.vf .text-x { font-size: Npx; font-weight: N; ... }`. */
+   components are ours; some colours are darker than the reference to pass AA contrast. */
 .vf {
   --color-primary-100: #FFE0CC; --color-primary-200: #FFC299; --color-primary-300: #FFA366; --color-primary-400: #FF854D; --color-primary-500: #FC6500;
   --color-primary-600: #E65A00; --color-primary-700: #CC5000; --color-primary-800: #B34600; --color-primary-900: #993C00;
@@ -38,8 +36,7 @@
   --space-8: 40px; --space-9: 48px; --space-10: 56px; --space-11: 64px; --space-12: 72px; --space-13: 80px; --space-14: 96px;
   --bp-mobile: 375px; --bp-tablet: 680px; --bp-desktop: 1200px;
 
-  --font: var(--font-lexend), var(--font-plex-thai), system-ui, sans-serif;
-  --font-th: var(--font-plex-thai), var(--font-lexend), system-ui, sans-serif;
+  --font: var(--font-lexend), system-ui, sans-serif;
   --nav-h: 60px;
   --gutter: 40px;
   --col: min(1080px, calc(100% - 2 * var(--gutter)));
@@ -62,12 +59,11 @@
 .vf .nowrap { white-space: nowrap; }
 .vf .skip { position: absolute; left: var(--space-4); top: -60px; z-index: 100; background: var(--ink); color: var(--on-dark); padding: var(--space-3) var(--space-4); border-radius: 8px; text-decoration: none; }
 .vf .skip:focus { top: var(--space-3); }
-.vf [lang="th"] { font-family: var(--font-th); }
 .vf [id] { scroll-margin-top: 0; } /* globals.css gives every id 80px */
-.vf section[id], .vf [id^="ds-"] { scroll-margin-top: calc(var(--nav-h) + var(--space-4)); }
-/* #playground and #system are views that start right under the sticky nav, so the browser's own
-   fragment scroll on a direct load must land at scrollY 0, not 60px down */
-.vf #playground, .vf #system { scroll-margin-top: var(--nav-h); }
+.vf section[id] { scroll-margin-top: calc(var(--nav-h) + var(--space-4)); }
+/* #playground is a view that starts right under the sticky nav, so the browser's own fragment scroll on a
+   direct load must land at scrollY 0, not 60px down */
+.vf #playground { scroll-margin-top: var(--nav-h); }
 .vf .col { width: var(--col); margin-inline: auto; }
 
 /* ----------------------------------------------------------------- app/globals.css rules that F must not inherit */
@@ -78,42 +74,23 @@
 .vf .nav-links a[hidden] { display: none; }
 
 /* ----------------------------------------------------------------- type scale (sizes from the reference; Lexend for all) */
-.vf .text-h1 { font-size: 36px; font-weight: 600; line-height: normal; } .vf .text-h2 { font-size: 48px; font-weight: 500; line-height: normal; }
-.vf .text-h3 { font-size: 36px; font-weight: 500; line-height: normal; } .vf .text-h4 { font-size: 28px; font-weight: 500; line-height: normal; }
-.vf .text-h5 { font-size: 24px; font-weight: 500; line-height: normal; } .vf .text-h6 { font-size: 20px; font-weight: 500; line-height: normal; }
-.vf .text-h7 { font-size: 16px; font-weight: 500; line-height: normal; }
-.vf .text-sh1 { font-size: 64px; font-weight: 400; line-height: normal; } .vf .text-sh2 { font-size: 48px; font-weight: 400; line-height: normal; }
-.vf .text-sh3 { font-size: 36px; font-weight: 400; line-height: normal; } .vf .text-sh4 { font-size: 28px; font-weight: 400; line-height: normal; }
-.vf .text-sh5 { font-size: 24px; font-weight: 400; line-height: normal; } .vf .text-sh6 { font-size: 20px; font-weight: 400; line-height: normal; }
-.vf .text-sh7 { font-size: 16px; font-weight: 400; line-height: normal; }
-.vf .text-p1 { font-size: 32px; font-weight: 300; line-height: normal; } .vf .text-p2 { font-size: 24px; font-weight: 300; line-height: normal; }
-.vf .text-p3 { font-size: 20px; font-weight: 300; line-height: normal; } .vf .text-p4 { font-size: 16px; font-weight: 300; line-height: normal; }
-.vf .text-p5 { font-size: 14px; font-weight: 300; line-height: normal; } .vf .text-p6 { font-size: 12px; font-weight: 300; line-height: normal; }
-.vf .text-p7 { font-size: 10px; font-weight: 300; line-height: normal; }
-.vf .text-b1 { font-size: 20px; font-weight: 500; line-height: normal; } .vf .text-b2 { font-size: 16px; font-weight: 500; line-height: normal; }
-.vf .text-b3 { font-size: 16px; font-weight: 500; line-height: normal; } .vf .text-b4 { font-size: 14px; font-weight: 500; line-height: normal; }
-.vf .text-b5 { font-size: 12px; font-weight: 500; line-height: normal; }
-.vf .text-f1 { font-size: 14px; font-weight: 500; line-height: normal; } .vf .text-f2 { font-size: 14px; font-weight: 300; line-height: normal; }
-.vf .text-f3 { font-size: 12px; font-weight: 500; line-height: normal; } .vf .text-f4 { font-size: 12px; font-weight: 300; line-height: normal; }
-.vf .text-f5 { font-size: 10px; font-weight: 500; line-height: normal; } .vf .text-f6 { font-size: 10px; font-weight: 300; line-height: normal; }
-.vf .muted { color: var(--text-muted); }
+.vf .text-h1 { font-size: 36px; font-weight: 600; line-height: normal; }
+.vf .text-h6 { font-size: 20px; font-weight: 500; line-height: normal; }
 
 /* ----------------------------------------------------------------- buttons */
 .vf .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 35px; padding: 10px 20px; border-radius: 8px;
   border: 2px solid transparent; font: 300 12px/1.2 var(--font); text-decoration: none; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .vf .btn svg { width: 16px; height: 16px; flex: none; }
 .vf .btn-primary { background: var(--btn-dark); color: var(--color-white); }
-.vf .btn-primary:hover, .vf .btn-primary.is-hover { background: var(--ink); }
+.vf .btn-primary:hover { background: var(--ink); }
 .vf .btn-secondary { background: var(--color-white); color: var(--btn-dark); border-color: var(--btn-dark); }
-.vf .btn-secondary:hover, .vf .btn-secondary.is-hover { background: var(--card-light); }
-.vf .btn-link { background: transparent; color: var(--btn-dark); padding-inline: var(--space-1); }
-.vf .btn-link:hover, .vf .btn-link.is-hover { text-decoration: underline; text-underline-offset: 3px; }
+.vf .btn-secondary:hover { background: var(--card-light); }
 .vf .btn-ghost { background: transparent; color: var(--btn-dark); }
-.vf .btn-ghost:hover, .vf .btn-ghost.is-hover { background: var(--card-light); }
+.vf .btn-ghost:hover { background: var(--card-light); }
 .vf .btn:disabled, .vf .btn[aria-disabled="true"] { cursor: not-allowed; }
 .vf .btn-primary:disabled { background: #DADADA; color: #979797; }
 .vf .btn-secondary:disabled { background: var(--color-white); color: #CECECE; border-color: #CECECE; }
-.vf .btn-link:disabled, .vf .btn-ghost:disabled { background: transparent; color: #979797; text-decoration: none; }
+.vf .btn-ghost:disabled { background: transparent; color: #979797; }
 .vf .btn-icon { width: 44px; height: 44px; min-height: 44px; padding: 12px; }
 .vf .btn-icon svg { width: 20px; height: 20px; }
 .vf .btn-pill { width: 100%; min-height: 48px; border-radius: 40px; background: var(--ink); color: var(--on-dark); font-size: 20px; font-weight: 400; }
@@ -361,54 +338,10 @@
 .vf .all-list .s { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 @media (max-width: 679px) { .vf .dlg-body { padding: 0 var(--space-5) var(--space-7); } .vf .dlg-body h2 { font-size: 24px; } }
 
-/* ----------------------------------------------------------------- design system view */
-.vf #system[hidden], .vf #landing[hidden] { display: none; }
-.vf .ds { padding-bottom: var(--space-14); }
-.vf .ds-intro { padding-block: var(--space-11) var(--space-8); }
-.vf .ds-intro p { max-width: 720px; margin-top: var(--space-3); }
-.vf .ds-sec { padding-block: var(--space-9); border-top: 1px solid var(--color-neutral-200); }
-.vf .ds-sec > h2 { font-size: 36px; font-weight: 600; margin-bottom: var(--space-6); }
-.vf .ds-sec h3 { font-size: 20px; font-weight: 500; margin: var(--space-7) 0 var(--space-3); }
-.vf .ds-sec h3:first-of-type { margin-top: 0; }
-.vf .swatches { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: var(--space-2); }
-.vf .swatches.few { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.vf .sw { border-radius: 10px; padding: var(--space-1) var(--space-1) var(--space-2); display: flex; flex-direction: column; font-size: 11px; line-height: 1.35; background: var(--bg-light); border: 1px solid var(--color-neutral-200); overflow-wrap: anywhere; }
-.vf .sw-color { display: grid; place-items: center; height: 56px; border-radius: 7px; margin-bottom: var(--space-2); font-size: 24px; font-weight: 600; border: 1px solid rgba(14,14,14,.08); }
-.vf .sw b, .vf .sw > span:not(.sw-color) { padding-inline: var(--space-1); }
-.vf .sw b { font-weight: 500; }
-@media (max-width: 1199px) { .vf .swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-@media (max-width: 679px) { .vf .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.vf .tbl-wrap { overflow-x: auto; }
-.vf .tbl { width: 100%; border-collapse: collapse; }
-.vf .tbl th { text-align: left; font-size: 12px; font-weight: 500; color: var(--text-muted); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--ink); }
-.vf .tbl td { padding: var(--space-3); border-bottom: 1px solid var(--color-neutral-200); vertical-align: middle; }
-.vf .tbl code { font-size: 13px; background: var(--card-light); padding: 2px 6px; border-radius: 4px; }
-.vf .sample { overflow-wrap: anywhere; }
-.vf .space-bar { height: 12px; background: var(--color-primary-500); border-radius: 3px; }
-.vf .field { display: grid; gap: var(--space-1); max-width: 524px; }
-.vf .field label { font-size: 12px; font-weight: 500; }
-.vf .field input { font: 300 16px var(--font); color: var(--ink); background: var(--card); border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; padding: 10px 12px; min-height: 45px; }
-.vf .field input:focus, .vf .field input.is-focus { outline: 3px solid var(--ink); outline-offset: 2px; }
-.vf .field input[readonly] { background: var(--card-light); }
-.vf .field.error input { border-bottom: 2px solid var(--color-danger-700); }
-.vf .field .msg { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
-.vf .field.error .msg { color: var(--color-danger-700); }
-.vf .field .msg svg { width: 14px; height: 14px; }
-.vf .inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
-@media (max-width: 679px) { .vf .inputs { grid-template-columns: 1fr; } }
-.vf .comp-row { display: flex; flex-wrap: wrap; gap: var(--space-7); align-items: flex-start; }
-.vf .comp-row .name-card { position: relative; left: auto; top: auto; }
-.vf .comp-row .dot { position: relative; left: auto; top: auto; }
-.vf .comp-row .sticker { font-size: 48px; padding: 8px 24px 10px; rotate: -11deg; margin: 20px 10px; }
-.vf .comp-row .w-card h3 button::after, .vf .comp-row .w-card.end button::after { display: none; }
-.vf .frames { display: flex; gap: var(--space-6); align-items: flex-start; overflow: hidden; }
-.vf .frame { flex: none; }
-.vf .frame p { font-size: 12px; color: var(--text-muted); margin-bottom: var(--space-2); }
-.vf .frame .clip { overflow: hidden; border: 1px solid var(--ink); border-radius: 10px; background: var(--bg); }
-.vf .frame iframe { border: 0; transform-origin: 0 0; display: block; }
-html.in-frame .vf .fab { display: none; }
+/* ----------------------------------------------------------------- views */
+.vf #landing[hidden] { display: none; }
 
-/* ----------------------------------------------------------------- playground view (replaces the Design system slot in the nav) */
+/* ----------------------------------------------------------------- playground view */
 .vf #playground[hidden] { display: none; }
 .vf .pg-hero { background: var(--ink); color: var(--on-dark); position: relative; overflow: hidden; padding-block: var(--space-14); text-align: center; }
 .vf .pg-hero h1 { color: var(--on-dark-head); font-size: clamp(56px, 8vw, 100px); font-weight: 600; line-height: 1.05; display: flex; justify-content: center; align-items: center; gap: var(--space-5); flex-wrap: wrap; position: relative; z-index: 1; }

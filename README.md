@@ -31,7 +31,7 @@ The repo also keeps these routes from the design phase:
 | `/a` | Design A, a dark hero with a WebGL particle network (react-three-fiber) | No (404) |
 | `/b` | Design B, a scroll story along a pipeline (GSAP ScrollTrigger) | No (404) |
 | `/c` | Design C, typographic, with big numbers and evidence badges | No (404) |
-| `/f` | Design F, a landing page with a Playground of four demos on sample data (`/f#playground`) and its design system (`/f#system`) | No (404) |
+| `/f` | Design F, a landing page with a Playground of four demos on sample data (`/f#playground`) | No (404) |
 | `/` | A chooser that links the five designs | No |
 
 The other designs stay in the repo as prototypes. They use demo drawings with made-up data, captioned "Illustration · sample data".

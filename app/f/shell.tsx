@@ -1,17 +1,17 @@
 "use client";
-// The interactive frame of /f: hash router (landing / #playground / #system), nav, case-study dialog, toast,
+// The interactive frame of /f: hash router (landing / #playground), nav, case-study dialog, toast,
 // Back to top, the two card rails and the typed name card. The views themselves are server-rendered and come in
 // as props, so this file holds behaviour only.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { F_LABELS } from "@/lib/copy";
 
 const L = F_LABELS;
-export type View = "landing" | "system" | "playground";
+export type View = "landing" | "playground";
 const LANDING_LINKS = ["home", "about", "works", "automation", "numbers", "contact"] as const;
 type LandingLink = (typeof LANDING_LINKS)[number];
 
-export const viewOf = (hash: string): View =>
-  hash === "#system" || hash.startsWith("#ds-") ? "system" : hash === "#playground" ? "playground" : "landing";
+// Any other hash, including the retired #system, shows the landing page.
+export const viewOf = (hash: string): View => (hash === "#playground" ? "playground" : "landing");
 
 const subscribeHash = (cb: () => void) => {
   addEventListener("hashchange", cb);
@@ -30,14 +30,12 @@ export default function Shell({
   wordmark,
   email,
   landing,
-  system,
   playground,
   bodies,
 }: {
   wordmark: string;
   email: string;
   landing: ReactNode;
-  system: ReactNode;
   playground: ReactNode;
   /** case-study dialog bodies by CaseKey (see parts.tsx) */
   bodies: Record<string, ReactNode>;
@@ -59,19 +57,14 @@ export default function Shell({
     toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, show: false })), 2600);
   };
 
-  // A Design system or Playground link starts at the top of its view (as the prototype did).
+  // A Playground link starts at the top of its view (as the prototype did).
   useEffect(() => {
     const top = () => {
-      if (location.hash === "#system" || location.hash === "#playground") scrollTo(0, 0);
+      if (location.hash === "#playground") scrollTo(0, 0);
     };
     top();
     addEventListener("hashchange", top);
     return () => removeEventListener("hashchange", top);
-  }, []);
-
-  // The Design system view shows the landing page in iframes; Back to top has no place there.
-  useEffect(() => {
-    if (window.self !== window.top) document.documentElement.classList.add("in-frame");
   }, []);
 
   // Esc closes the mobile menu and returns focus to its button.
@@ -194,9 +187,6 @@ export default function Shell({
         {/* suppressHydrationWarning: the boot script in page.tsx may already have switched views before hydration */}
         <div id="landing" data-view="landing" hidden={view !== "landing"} suppressHydrationWarning>
           {landing}
-        </div>
-        <div id="system" data-view="system" className="ds" hidden={view !== "system"} suppressHydrationWarning>
-          {system}
         </div>
         <div id="playground" data-view="playground" hidden={view !== "playground"} suppressHydrationWarning>
           {playground}

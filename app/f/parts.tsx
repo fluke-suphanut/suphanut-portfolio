@@ -62,23 +62,6 @@ export const Chevron = ({ dir }: { dir: -1 | 1 }) => (
     <path d={dir < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
   </svg>
 );
-export const Download = () => (
-  <svg viewBox="0 0 24 24" strokeWidth="2" {...svg}>
-    <path d="M12 4v12M6 11l6 6 6-6M5 20h14" />
-  </svg>
-);
-export const Info = () => (
-  <svg viewBox="0 0 24 24" strokeWidth="2" {...svg}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 11v6M12 7.5v.5" />
-  </svg>
-);
-export const ErrorIcon = () => (
-  <svg viewBox="0 0 24 24" strokeWidth="2" {...svg}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v6M12 16.5v.5" />
-  </svg>
-);
 export function Shapes({ petal = true }: { petal?: boolean }) {
   return (
     <>
@@ -154,8 +137,7 @@ export function NameCard({ name, title, typed }: { name: string; title: string; 
 }
 
 /* ------------------------------------------------------------------ works and automation cards */
-// preview: the copy shown in the Design system view, whose buttons stay out of the tab order and open nothing
-export function WorkCard({ project, openKey, preview }: { project: Project; openKey: CaseKey; preview?: boolean }) {
+export function WorkCard({ project, openKey }: { project: Project; openKey: CaseKey }) {
   const featured = project.kind === "featured";
   const lead = featured ? project.story?.problem : project.bullets[0];
   const screen = screenOf(project);
@@ -169,7 +151,7 @@ export function WorkCard({ project, openKey, preview }: { project: Project; open
       </div>
       <div className="txt">
         <h3 title={project.title}>
-          <button type="button" data-open={preview ? undefined : openKey} aria-haspopup="dialog" tabIndex={preview ? -1 : undefined}>
+          <button type="button" data-open={openKey} aria-haspopup="dialog">
             {project.title}
           </button>
         </h3>
@@ -196,7 +178,7 @@ export function ViewAllCard({ label }: { label: string }) {
   );
 }
 
-export function AutoCard({ automation, index, preview }: { automation: Automation; index: number; preview?: boolean }) {
+export function AutoCard({ automation, index }: { automation: Automation; index: number }) {
   const first = automation.bullets[0];
   return (
     <article className="a-card">
@@ -214,7 +196,7 @@ export function AutoCard({ automation, index, preview }: { automation: Automatio
             <Graded text={first.body} grade={first.grade} />
           </p>
         )}
-        <button className="more" type="button" data-open={preview ? undefined : autoKey(index)} aria-haspopup="dialog" tabIndex={preview ? -1 : undefined}>
+        <button className="more" type="button" data-open={autoKey(index)} aria-haspopup="dialog">
           {L.automation.readStory}
           <span className="sr-only">: {automation.title}</span>
         </button>
