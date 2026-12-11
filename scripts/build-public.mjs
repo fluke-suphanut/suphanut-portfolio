@@ -27,7 +27,8 @@ for (const f of ["app", "components", "lib", "public", "next.config.ts", "tsconf
 await symlink(path.join(repo, "node_modules"), path.join(stage, "node_modules"));
 
 // Routes: drop the prototypes and the chooser; F moves to a private folder (not a route) and becomes `/`.
-// public/d (covers, portrait) and public/demo (the screens on F's smaller project cards) stay: F uses both.
+// public/d (F's covers, card drawings, demo screens and portrait) stays. public/demo stays too, although F no longer
+// shows it since the redesign of 2026-12-11.
 for (const f of ["app/a", "app/b", "app/c", "app/d", "app/page.tsx", "app/fonts-c.ts"])
   await rm(path.join(stage, f), { recursive: true, force: true });
 await rename(path.join(stage, "app/f"), path.join(stage, "app/_f"));

@@ -179,7 +179,7 @@ supabase/migrations  schema in core PostgreSQL; `npm run db:migrate` applies eve
 supabase/rollback    reverse scripts, one per migration that can be undone; never applied by db:migrate
 supabase/seed.sql    the site content
 public/d/            images of design D
-public/demo/         demo drawings with made-up data, used by designs A to C and F
+public/demo/         demo drawings with made-up data, used by designs A to C
 scripts/             public build, CV release, checks, screenshots, image import
 docs/                architecture decision record, content model
 ```

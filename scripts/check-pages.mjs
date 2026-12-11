@@ -428,9 +428,9 @@ try {
     check("F-downloads", F, `CV in hero and About, CV and resume in Contact (${dl.length} links), PDFs served`,
       placed && served.every((x) => x.status === 200 && x.pdf && /pdf/.test(x.type ?? "")), JSON.stringify({ dl, served }));
 
-    // demo screens on the smaller project cards carry the sample-data caption
-    const caps = await page.$$eval('img[src^="/demo/"]', (imgs) => imgs.map((img) => img.closest(".img")?.querySelector(".cap")?.textContent ?? null));
-    check("AC6", F, `all ${caps.length} demo images captioned`, caps.length > 0 && caps.every((c) => c === "Illustration · sample data"), JSON.stringify(caps));
+    // the drawings of sample-data screens on the smaller project cards (public/d/f-card-*) carry the caption
+    const caps = await page.$$eval('img[src^="/d/f-card-"]', (imgs) => imgs.map((img) => img.closest(".img")?.querySelector(".cap")?.textContent ?? null));
+    check("AC6", F, `all ${caps.length} card illustrations captioned`, caps.length > 0 && caps.every((c) => c === "Illustration · sample data"), JSON.stringify(caps));
 
     const owner = await page.evaluate(() => (document.body.innerText.match(/[^.\n]*\bowner\b[^.\n]*/gi) ?? []).map((t) => t.trim().slice(0, 90)));
     check("copy", F, 'no "owner" in visible text', owner.length === 0, JSON.stringify(owner));

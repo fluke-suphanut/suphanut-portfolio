@@ -1,4 +1,6 @@
 // Server parts of /f: cards, case-study bodies, legend and icons. No state, so no client JavaScript.
+import { existsSync } from "node:fs";
+import path from "node:path";
 import type { CSSProperties, ReactNode } from "react";
 import { featureGroups, isPublicBuild, type Automation, type Bullet, type Grade, type Project, type StoryLine } from "@/lib/content";
 import { CAPTION, D_LABELS, F_LABELS, GRADE_TEXT } from "@/lib/copy";
@@ -6,23 +8,24 @@ import { EvidenceBadge, Glued } from "@/components/shared";
 
 const L = F_LABELS;
 export const IMG = "/d";
-export const DEMO = "/demo";
 
-// Cover per featured project, matched by slug (the same art as /d). A featured project without one fails the build.
-const COVERS: Record<string, string> = {
-  ecm: "cover-document-archive",
-  "inference-finetuning-b200": "cover-inference-finetune",
-  "call-quality-scoring": "cover-voice-scoring",
-  "document-extraction-pilot": "cover-handwriting-reading",
-  "code-security-triage": "cover-security-triage",
-  "agentic-dw-chatbot": "cover-agentic-router",
-};
-export function coverOf(p: Project): string {
-  const c = COVERS[p.slug];
-  if (!c) throw new Error(`/f: no cover for featured project ${p.slug}`);
-  return `${IMG}/${c}-720.webp`;
+// F art in public/d (redesign 2026-12-11), each at 720 and 1440 px wide: a cover per featured project and a drawing
+// per smaller card, named by project slug, and the demo screen in the dialog, named by demo prefix. The browser
+// picks the width from srcSet and sizes. A missing file fails the build.
+type Art = { src: string; srcSet: string };
+function art(stem: string): Art {
+  const file = (w: number) => `${IMG}/${stem}-${w}.webp`;
+  for (const w of [720, 1440]) {
+    if (!existsSync(path.join(process.cwd(), "public", file(w)))) throw new Error(`/f: missing public${file(w)}`);
+  }
+  return { src: file(720), srcSet: `${file(720)} 720w, ${file(1440)} 1440w` };
 }
-const screenOf = (p: Project) => (p.demoPrefix ? `${DEMO}/${p.demoPrefix}-screen-720.webp` : null);
+const coverOf = (p: Project) => art(`f-cover-${p.slug}`);
+const cardArtOf = (p: Project) => (p.kind === "featured" ? coverOf(p) : art(`f-card-${p.slug}`));
+const screenOf = (p: Project) => (p.demoPrefix ? art(`f-screen-${p.demoPrefix}`) : null);
+const CARD_SIZES = "238px";
+// the dialog body: 784 px from 912 px wide; below that the dialog's side margins and padding (48 px, 20 px on phones)
+const DIALOG_SIZES = "(max-width: 679px) calc(100vw - 72px), (max-width: 911px) calc(100vw - 128px), 784px";
 const isFlagship = (p: Project) => featureGroups(p).length > 0;
 
 // Keys of the case-study dialog: which body a [data-open] button shows.
@@ -148,13 +151,12 @@ export function NameCard({ name, title, typed }: { name: string; title: string; 
 export function WorkCard({ project, openKey }: { project: Project; openKey: CaseKey }) {
   const featured = project.kind === "featured";
   const lead = featured ? project.story?.problem : project.bullets[0];
-  const screen = screenOf(project);
   return (
     <article className="w-card">
       {featured && isFlagship(project) && <span className="sticker flag">{D_LABELS.flagship}</span>}
       <div className="img">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={featured ? coverOf(project) : (screen ?? "")} alt="" loading="lazy" width={238} height={220} />
+        <img {...cardArtOf(project)} sizes={CARD_SIZES} alt="" loading="lazy" width={238} height={220} />
         {!featured && <span className="cap">{CAPTION}</span>}
       </div>
       <div className="txt">
@@ -306,7 +308,7 @@ export function FeaturedBody({ project }: { project: Project }) {
         ))}
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="case-cover" src={coverOf(project)} alt="" width={720} height={480} />
+      <img className="case-cover" {...coverOf(project)} sizes={DIALOG_SIZES} alt="" width={720} height={480} />
       <Step title={S.problem}>
         <p>
           <Graded text={story.problem.body} grade={story.problem.grade} />
@@ -330,7 +332,7 @@ export function FeaturedBody({ project }: { project: Project }) {
           {screen && (
             <figure className="case-fig">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={screen} alt={L.dialog.featuredDemo} loading="lazy" width={720} height={450} />
+              <img {...screen} sizes={DIALOG_SIZES} alt={L.dialog.featuredDemo} loading="lazy" width={720} height={450} />
               <figcaption>{CAPTION}</figcaption>
             </figure>
           )}
@@ -370,7 +372,7 @@ export function CardBody({ project }: { project: Project }) {
         {screen && (
           <figure className="case-fig">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={screen} alt={L.dialog.cardDemo(project.title)} loading="lazy" width={720} height={450} />
+            <img {...screen} sizes={DIALOG_SIZES} alt={L.dialog.cardDemo(project.title)} loading="lazy" width={720} height={450} />
             <figcaption>{CAPTION}</figcaption>
           </figure>
         )}
