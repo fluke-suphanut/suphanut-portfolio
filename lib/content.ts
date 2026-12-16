@@ -17,6 +17,8 @@ export interface Profile {
   location: string;
   email: string;
   githubUrl: string;
+  /** third contact icon (F); same value as the CV header */
+  linkedinUrl: string | null;
   /** degree line shown in F's contact rows */
   education: string;
 }
@@ -66,6 +68,8 @@ export interface Project {
   slug: string;
   kind: "featured" | "card";
   title: string;
+  /** the Works card's title (F), at most 26 characters; everywhere else shows `title` */
+  shortTitle: string;
   status: string;
   summary: string | null;
   /** grade of the summary when it states a number, else null */
@@ -113,7 +117,8 @@ export interface Content {
 
 // Section sizes from design/00-shared.md section 2. A build with other counts fails loudly.
 const EXPECTED = {
-  heroMetrics: 4,
+  heroMetrics: 3, // Round A (owner decision 2026-12-16): 67M+, 100K+ and the handwriting CER pair
+
   featured: 6,
   cards: 3,
   automations: 4,
@@ -143,9 +148,9 @@ async function load(): Promise<Content> {
   try {
     // One client runs one query at a time (pg), so these run in sequence.
     const q = (sql: string) => db.query(sql);
-    const profile = await q(`select name, nickname, title, tagline, summary, location, email, github_url, education from profile where id = 1`);
+    const profile = await q(`select name, nickname, title, tagline, summary, location, email, github_url, linkedin_url, education from profile where id = 1`);
     const metrics = await q(`select section, value, label, grade, disclosure from metrics order by section, position`);
-    const projects = await q(`select slug, kind, title, status, summary, summary_grade, stack, demo_prefix, demo_product,
+    const projects = await q(`select slug, kind, title, short_title, status, summary, summary_grade, stack, demo_prefix, demo_product,
                                      disclosure
                                 from projects order by position`);
     const bullets = await q(`select project_slug, body, grade, disclosure, group_title from project_bullets
@@ -180,6 +185,7 @@ async function load(): Promise<Content> {
         slug: r.slug,
         kind: r.kind,
         title: r.title,
+        shortTitle: r.short_title,
         status: r.status,
         summary: r.summary,
         summaryGrade: r.summary_grade ?? null,
@@ -219,6 +225,7 @@ async function load(): Promise<Content> {
         location: p.location,
         email: p.email,
         githubUrl: p.github_url,
+        linkedinUrl: p.linkedin_url ?? null,
         education: p.education,
       },
       heroMetrics: allMetrics.filter((m) => m.section === "hero").map(stripSection),

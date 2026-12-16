@@ -49,6 +49,20 @@ test("inlineScriptHashes hashes inline scripts only, byte for byte", () => {
   assert.deepEqual(inlineScriptHashes(html), [sha('self.__next_f.push([1,"a"])'), sha("x()")]);
 });
 
+test("inlineScriptHashes: data-src is not src, and a quoted > does not end the tag", () => {
+  const html = '<script data-src="/x.js">a()</script><script data-note="a>b">b()</script><script async src="/c.js"></script>';
+  assert.deepEqual(inlineScriptHashes(html), [sha("a()"), sha("b()")]);
+});
+
+test("pruneUnreferenced fails the build when a built file names an image that is not there", async () => {
+  const dir = await site({ "index.html": '<img src="/d/here-720.webp">', "sitemap.xml": "<image>/d/gone-720.webp</image>", "d/here-720.webp": "x" });
+  try {
+    await assert.rejects(pruneUnreferenced(dir), /\/d\/gone-720\.webp/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("the CSP allows only this build's inline scripts and forbids framing", () => {
   const p = csp([sha("b"), sha("a"), sha("a")]);
   assert.match(p, /script-src 'self' 'sha256-[^']+' 'sha256-[^']+';/);

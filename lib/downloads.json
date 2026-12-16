@@ -1,4 +1,4 @@
 [
-  { "file": "Suphanut-Meeyindee-CV.pdf", "button": "Download CV", "short": "CV" },
-  { "file": "Suphanut-Meeyindee-Resume.pdf", "button": "Download resume", "short": "Resume" }
+  { "file": "Suphanut-Meeyindee-CV.pdf", "button": "Download CV", "short": "CV", "label": "Download CV (2 pages)" },
+  { "file": "Suphanut-Meeyindee-Resume.pdf", "button": "Download resume", "short": "Resume", "label": "Download resume (1 page)" }
 ]

@@ -57,10 +57,13 @@ export default function Shell({
     toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, show: false })), 2600);
   };
 
-  // A Playground link starts at the top of its view (as the prototype did).
+  // A Playground link starts at the top of its view (as the prototype did). A link from the Playground to a
+  // landing section (#contact) lands while that section is still hidden, so the browser cannot scroll to it:
+  // scroll once the landing view is shown.
   useEffect(() => {
     const top = () => {
       if (location.hash === "#playground") scrollTo(0, 0);
+      else if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
     };
     top();
     addEventListener("hashchange", top);
@@ -155,7 +158,7 @@ export default function Shell({
     <>
       <header className={`nav${menuOpen ? " open" : ""}`} id="nav">
         <div className="nav-in">
-          <a className="wordmark" href="#home" aria-label={L.nav.wordmark}>
+          <a className="wordmark" href="#home" aria-label={`${wordmark} – ${L.nav.wordmark}`}>
             {wordmark}
           </a>
           <button

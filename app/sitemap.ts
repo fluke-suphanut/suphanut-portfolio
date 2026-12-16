@@ -6,5 +6,6 @@ import SHARE from "@/lib/share.json";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return isPublicBuild ? [{ url: new URL("/", SHARE.site).href }] : [];
+  // the site origin without a trailing slash: Next writes the canonical link and og:url of `/` that way
+  return isPublicBuild ? [{ url: SHARE.site }] : [];
 }

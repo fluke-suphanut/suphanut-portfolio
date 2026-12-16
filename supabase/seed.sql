@@ -12,7 +12,7 @@ truncate profile, projects, project_bullets, project_story, metrics, automations
   skill_groups, skill_group_items, timeline
   restart identity cascade;
 
-insert into profile (name, nickname, title, tagline, summary, location, email, github_url, education) values (
+insert into profile (name, nickname, title, tagline, summary, location, email, github_url, linkedin_url, education) values (
   'Suphanut Meeyindee',
   'Fluke',
   'AI Engineer',
@@ -21,17 +21,18 @@ insert into profile (name, nickname, title, tagline, summary, location, email, g
   'Nakhon Pathom, Thailand',
   'meeyindee.s@gmail.com',
   'https://github.com/fluke-suphanut',
+  'https://linkedin.com/in/suphanut-meeyindee',
   'B.Eng. Electronics and Computer Systems Engineering, Silpakorn University, 2021–2025'
 );
 
--- Hero metrics (content-pack "Hero metrics": owner decision 2026-11-25, values fact-checked 2026-11-26).
--- 0.033 stays in project 4, 302 in the phone-extraction card. 100K+ and 30+ replace the CV's 90K+ and 35
--- after the recount, so they are no longer CV lines: 'new_approved' (owner asked for the corrected values).
+-- Hero metrics (content-pack "Hero metrics": 3 shown since Round A, owner decision 2026-12-16; values fact-checked
+-- 2026-11-26). 100K+ replaces the CV's 90K+ after the recount, so it is no longer a CV line: 'new_approved'.
+-- Round A removed 30+ GPU pods (employer disclosure) and 12/12 (stays in project 5); the CER pair 0.518 → 0.033
+-- is a CV line and also stays in project 4. 302 is in the phone-extraction card.
 insert into metrics (section, position, value, label, grade, source, disclosure) values
   ('hero', 1, '67M+',  'document pages with OCR text in the archive (Nov 2026)', 'counted', '✅', 'cv'),
   ('hero', 2, '100K+', 'calls scored on a typical business day (Nov 2026)', 'counted', '✅', 'new_approved'),
-  ('hero', 3, '30+',   'GPU pods across 5 namespaces on the shared B200 I deploy on (Nov 2026)', 'counted', '✅', 'new_approved'),
-  ('hero', 4, '12/12', 'real security issues kept by AI triage in one held-out test (answer key checked by AI models, not yet by people)', 'counted', '✅', 'new_approved');
+  ('hero', 3, '0.518 → 0.033', 'character error rate on Thai handwriting: base model in an earlier report → my fine-tuned OCR, same 364-image test set', 'estimated', '⚠️', 'cv');
 -- No 'automation' metrics (PM decision 2026-11-25): a lone "530 workflows" reads as if the owner built all
 -- of them, and "0 contain the owner's name" is internal method, not work. The site intro line covers it.
 
@@ -39,38 +40,39 @@ insert into metrics (section, position, value, label, grade, source, disclosure)
 -- or hardware (content-pack "Project names", owner request 2026-11-26); slugs keep the old internal names. Featured projects carry their story in
 -- project_story; the old summary line is gone from the content pack, so featured summaries are NULL.
 -- Project 2 merges the former "Shared GPU server" and "LLM gateway" projects; phone extraction is now a card.
-insert into projects (slug, position, kind, title, status, summary, summary_grade, stack, demo_prefix, demo_product, disclosure) values
-  ('ecm', 1, 'featured', 'Document archive AI: OCR, search and chat with data', 'production', null, null,
+-- short_title: the Works card only (content-pack "Short card titles", PM decision 2026-12-16).
+insert into projects (slug, position, kind, title, short_title, status, summary, summary_grade, stack, demo_prefix, demo_product, disclosure) values
+  ('ecm', 1, 'featured', 'Document archive AI: OCR, search and chat with data', 'Document archive AI', 'production', null, null,
     '{Python,OpenSearch,PostgreSQL,"NestJS / Fastify",React,"LLM tool calling",Kubernetes,"GitLab CI"}', 'ecm', 'DocVault', 'cv'),
-  ('inference-finetuning-b200', 2, 'featured', 'Self-hosted LLM serving & fine-tuning on a shared GPU server', 'ongoing', null, null,
+  ('inference-finetuning-b200', 2, 'featured', 'Self-hosted LLM serving & fine-tuning on a shared GPU server', 'LLM serving & fine-tuning', 'ongoing', null, null,
     '{vLLM,LiteLLM,Kubernetes,"NVIDIA DGX B200",LoRA,Airflow,MLflow,Python}', null, null, 'new_approved'),
-  ('call-quality-scoring', 3, 'featured', 'Call-quality scoring with ASR + LLM', 'production', null, null,
+  ('call-quality-scoring', 3, 'featured', 'Call-quality scoring with ASR + LLM', 'Call-quality scoring', 'production', null, null,
     '{TypeScript,Fastify,PostgreSQL,Redis,n8n,LLM,ASR}', 'call-scoring', 'CallScore', 'cv'),
-  ('document-extraction-pilot', 4, 'featured', 'Form data extraction: handwriting OCR + LLM + human review', 'pilot', null, null,
+  ('document-extraction-pilot', 4, 'featured', 'Form data extraction: handwriting OCR + LLM + human review', 'Form data extraction', 'pilot', null, null,
     '{Python,Surya,Gemma,PostgreSQL,Redis,n8n}', 'ocr', 'FormLens', 'cv'),
-  ('code-security-triage', 5, 'featured', 'AI triage for code security scans', 'POC', null, null,
+  ('code-security-triage', 5, 'featured', 'AI triage for code security scans', 'AI triage for code scans', 'POC', null, null,
     '{Python,"GitLab CI","open-source SAST scanners",LLM-as-judge}', null, null, 'new_approved'),
-  ('agentic-dw-chatbot', 6, 'featured', 'Agentic data-warehouse chatbot', 'prototype', null, null,
+  ('agentic-dw-chatbot', 6, 'featured', 'Agentic data-warehouse chatbot', 'Agentic data chatbot', 'prototype', null, null,
     '{Python,LangGraph,"OpenAI-compatible gateway",PostgreSQL}', 'data-chatbot', 'DataAsk', 'cv'),
   -- Cards: the summary line is also bullet 1 (design/00-shared.md section 13 item 4). The content pack writes
   -- card lines as list fragments; the site starts them with a capital and ends them with a full stop.
-  ('phone-number-extraction', 7, 'card', 'Phone number extraction from collection notes', 'pilot on internal platform',
-    'Sampled 25,000 production rows before design and narrowed the scope.', null,
+  ('phone-number-extraction', 7, 'card', 'Phone number extraction from collection notes', 'Phone number extraction', 'pilot on internal platform',
+    'Rewrote an untested prototype with 302 passing Vitest tests and a dry-run write gate.', null,
     '{Next.js}', 'number-extraction', 'NumberSift', 'cv'),
-  ('chat-to-agent-dispatch', 8, 'card', 'Chat-to-agent dispatch bot', 'personal tool',
-    'Only I can approve; 1 of 3 requests approved, ran and reported back.', null,
+  ('chat-to-agent-dispatch', 8, 'card', 'Chat-to-agent dispatch bot', 'Chat-to-agent dispatch bot', 'personal tool',
+    'Runs a task only after I approve it; 1 of 3 requests was approved, run and reported back (Nov 2026).', null,
     '{Lark}', 'agent-dispatch', 'TaskRelay', 'cv'),
-  ('work-assignment-optimizer', 9, 'card', 'Monthly work-assignment optimizer', 'prototype',
-    'Assigned 90.7% of 20,774 tasks in a July 2026 test run.', null,
+  ('work-assignment-optimizer', 9, 'card', 'Monthly work-assignment optimizer', 'Work-assignment optimizer', 'prototype',
+    'Assigned 90.7% of about 21K tasks in a July 2026 test run (default fill mode).', null,
     '{"cuOpt MILP"}', 'auto-assign', 'CaseRouter', 'cv');
 
 -- Result step: the graded evidence bullets. A body with line breaks is a lead line plus sub-items.
 insert into project_bullets (project_slug, position, group_title, body, grade, source) values
   -- ECM: three features (group_title is the feature heading).
-  ('ecm', 1, 'OCR of the whole archive', 'Wrote the Python OCR worker. It has OCR''d 65.5M unique page images, and because one file can belong to several documents, 67.7M document pages now carry OCR text (Nov 2026).', 'counted', '✅'),
+  ('ecm', 1, 'OCR of the whole archive', 'Wrote the Python OCR worker. It has OCR''d over 65M unique page images, and because one file can belong to several documents, 67M+ document pages now carry OCR text (Nov 2026).', 'counted', '✅'),
   ('ecm', 2, 'OCR of the whole archive', 'The archive backfill finished on 18 Oct 2026 with 10 pages left failed.', 'counted', '✅'),
   ('ecm', 3, 'OCR of the whole archive', 'If the OCR engine can''t be reached, the page goes back to the queue without using a retry. If the GPU fails mid-request, a circuit breaker stops the worker after a few pages, so the queue isn''t burned.', 'counted', '✅'),
-  ('ecm', 4, 'OCR of the whole archive', 'The backfill once stalled for ~8 h (8 Oct 2026); that fix landed the same day.', 'counted', '✅'),
+  ('ecm', 4, 'OCR of the whole archive', 'The backfill once stalled for ~8 h; the fix landed the same day.', 'counted', '✅'),
   ('ecm', 5, 'OCR of the whole archive', 'PDF parsing runs as its own locked-down process: separate user, no network, 3 GB memory cap.', 'counted', '✅'),
   ('ecm', 6, 'OCR of the whole archive', 'Measured before deciding: the PDFs'' own text layer passed a rule-based quality check on only 2% of ~162K sampled pages.', 'estimated', '⚠️'),
   ('ecm', 7, 'One search box over every document field, Google-style', 'One box searches structured fields (contract number, name, document type) and the OCR text. Results come back in 7 fixed tiers: exact code → person name → field text → contract digits → near-miss name → contract prefix → OCR page content. Exact matches always rank first.', 'counted', '✅'),
@@ -86,38 +88,37 @@ insert into project_bullets (project_slug, position, group_title, body, grade, s
   ('ecm', 17, 'Chat with data: ask questions and get answers that cite the page', 'Confirmed the model choice by eval: two self-hosted models tied on quality over the same 45 questions, and the chosen one answered 2.7× faster (median 2.6 s vs 7.1 s).', 'estimated', '⚠️'),
   ('ecm', 18, 'Chat with data: ask questions and get answers that cite the page', 'I wrote about 19% of the assistant''s back-end code (1,400 of 7,479 surviving lines, Nov 2026).', 'counted', '✅'),
 
-  ('inference-finetuning-b200', 1, null, 'The shared B200 runs 30+ GPU pods across 5 namespaces (33 counted on 26 Nov 2026).', 'counted', '✅'),
-  ('inference-finetuning-b200', 2, null, 'Moved a Gemma 4 31B deployment onto its declared GPU: the allocation matches the pin, and the runner recorded a one-annotation change with no rollback.', 'estimated', '✅ / ⚠️'),
-  ('inference-finetuning-b200', 3, null, 'I''m responsible for the LiteLLM proxy layer for internal LLM traffic: its config and spend logs. I add models without restarting it, and set the retry policy for one OCR deployment.', 'estimated', '⚠️'),
-  ('inference-finetuning-b200', 4, null, 'The LoRA fine-tune of Gemma 4 31B improved court names by +0.096 (1−CER, CI 0.061–0.132), but case numbers dropped by 0.10–0.12. It stayed as the base for the next round.', 'estimated', '⚠️'),
-  ('inference-finetuning-b200', 5, null, 'Two smaller 9B models passed 0 of 5 fields, both against the 31B base and against the original thresholds.', 'estimated', '⚠️'),
-  ('inference-finetuning-b200', 6, null, 'In single runs with two different page parsers, feeding page text to the fine-tuned model passed 3 of 5 fields, against 2 of 5 for the base. A control run (base + page text) is still to come.', 'estimated', '⚠️'),
-  ('inference-finetuning-b200', 7, null, 'A gate of at least 17 of 18 synthetic calibration cases decides which self-hosted model may label calls: one model passed (17/18), one failed (16/18).', 'estimated', '⚠️'),
-  ('inference-finetuning-b200', 8, null, 'Closed a fail-open hole in a deployment guard: with no config it now blocks 18 built-in protected workloads. Hooks block 8 risky command shapes for AI coding agents.', 'counted', '✅'),
+  ('inference-finetuning-b200', 1, null, 'Moved a Gemma 4 31B deployment onto its declared GPU: the allocation matches the pin, and the runner recorded a one-annotation change with no rollback.', 'estimated', '✅ / ⚠️'),
+  ('inference-finetuning-b200', 2, null, 'I''m responsible for the LiteLLM proxy layer for internal LLM traffic: its config and spend logs. I add models without restarting it, and set the retry policy for one OCR deployment.', 'estimated', '⚠️'),
+  ('inference-finetuning-b200', 3, null, 'The LoRA fine-tune of Gemma 4 31B improved court names by +0.096 (1−CER, CI 0.061–0.132), but case numbers dropped by 0.10–0.12. It stayed as the base for the next round.', 'estimated', '⚠️'),
+  ('inference-finetuning-b200', 4, null, 'Two smaller 9B models passed 0 of 5 fields, both against the 31B base and against the original thresholds.', 'estimated', '⚠️'),
+  ('inference-finetuning-b200', 5, null, 'In single runs with two different page parsers, feeding page text to the fine-tuned model passed 3 of 5 fields, against 2 of 5 for the base. A control run (base + page text) is still to come.', 'estimated', '⚠️'),
+  ('inference-finetuning-b200', 6, null, 'A gate of at least 17 of 18 synthetic calibration cases decides which self-hosted model may label calls: one model passed (17/18), one failed (16/18).', 'estimated', '⚠️'),
+  ('inference-finetuning-b200', 7, null, 'Closed a fail-open hole in a deployment guard: with no config it now blocks 18 built-in protected workloads. Hooks block 8 risky command shapes for AI coding agents.', 'counted', '✅'),
 
   ('call-quality-scoring', 1, null, 'LLM canary that checks the LLM generates tokens, not only that the endpoint answers. n8n runs it hourly.', 'estimated', '✅ / ⚠️'),
-  ('call-quality-scoring', 2, null, 'Hourly SLO check: will today''s calls be review-ready by 08:00 at the rate measured in the last hour? A morning scoreboard grades each day against p90 16 h and 95% review-ready. On 3 reported days in Aug 2026 (96K–99K calls each), p90 was 1.9–2.4 h.', 'estimated', '✅ / ⚠️'),
-  ('call-quality-scoring', 3, null, 'Scoring queue changed from FIFO to recent-first: calls from the last 48 h jump ahead of the backlog, which reached ~200K jobs after the Aug 2026 outage.', 'estimated', '✅ / ⚠️'),
+  ('call-quality-scoring', 2, null, 'Hourly SLO check: will today''s calls be review-ready by 08:00 at the rate measured in the last hour? A morning scoreboard grades each day against p90 16 h and 95% review-ready. On 3 reported days (nearly 100K calls each), p90 was 1.9–2.4 h.', 'estimated', '✅ / ⚠️'),
+  ('call-quality-scoring', 3, null, 'Scoring queue changed from FIFO to recent-first: calls from the last 48 h jump ahead of the backlog, which reached ~200K jobs after an outage.', 'estimated', '✅ / ⚠️'),
   ('call-quality-scoring', 4, null, 'ASR submits default to 20 concurrent and 120 calls/min, below the ~160/min the GPU sustained after a CUDA out-of-memory burst.', 'estimated', '✅ / ⚠️'),
   ('call-quality-scoring', 5, null, 'Auth guards at 98 API call sites in one security merge request.', 'counted', '✅'),
-  ('call-quality-scoring', 6, null, 'Review app: 89,987 QA reviews of ~78,000 calls from 392 reviewer IDs (12 Nov 2026).', 'estimated', '⚠️'),
+  ('call-quality-scoring', 6, null, 'Review app: about 90K QA reviews of about 78K calls (Nov 2026).', 'estimated', '⚠️'),
 
   ('document-extraction-pilot', 1, null, 'Fine-tuned Surya OCR for Thai handwriting: 0.033 CER on a 364-image handwriting test set; the base model scored 0.518 on that set in an earlier report.', 'estimated', '⚠️'),
   ('document-extraction-pilot', 2, null, 'Suspicious-value flags: a 251-page replay caught 14 of 61 wrong-value pages (was 0); false alarms on good pages went from 2 to 6 of 190.', 'estimated', '⚠️'),
   ('document-extraction-pilot', 3, null, 'Median batch latency 115 s → 63 s on an 8-page synthetic test, by skipping a remote call whose answer was never used. Not yet re-measured in production.', 'estimated', '⚠️'),
 
-  ('code-security-triage', 1, null, 'The shared CI template is included by 219 repositories (Nov 2026).', 'counted', '✅'),
+  ('code-security-triage', 1, null, 'The shared CI template is included by 200+ repositories (Nov 2026).', 'counted', '✅'),
   ('code-security-triage', 2, null, 'On a held-out set of 31 scanner findings covering 24 labeled issues, AI triage kept all 12 real issues and removed 8 of 12 false alarms. The answer key was written and checked by AI models, not yet by people.', 'counted', '✅'),
   ('code-security-triage', 3, null, 'That run made 31 model calls with 0 errors, at a logged cost of USD 0.63 and 78 s.', 'estimated', '✅ / ⚠️'),
 
   ('agentic-dw-chatbot', 1, null, 'A router to domain agents replaced one agent that picked the wrong datasets.', 'estimated', '⚠️ / ✅'),
   ('agentic-dw-chatbot', 2, null, '10 tools, 7 of them bound to a domain, and 12 of 12 unit tests passing on re-run (LLM and database mocked).', 'counted', '✅'),
 
-  ('phone-number-extraction', 1, null, 'Sampled 25,000 production rows before design and narrowed the scope.', 'estimated', '⚠️'),
-  ('phone-number-extraction', 2, null, 'Rewrote an untested prototype with 302 passing Vitest tests and a dry-run write gate.', 'counted', '✅'),
+  ('phone-number-extraction', 2, null, 'Sampled 25,000 production rows before design and narrowed the scope.', 'estimated', '⚠️'),
+  ('phone-number-extraction', 1, null, 'Rewrote an untested prototype with 302 passing Vitest tests and a dry-run write gate.', 'counted', '✅'),
 
-  ('chat-to-agent-dispatch', 1, null, 'Only I can approve; 1 of 3 requests approved, ran and reported back.', 'counted', '✅'),
-  ('work-assignment-optimizer', 1, null, 'Assigned 90.7% of 20,774 tasks in a July 2026 test run.', 'counted', '✅');
+  ('chat-to-agent-dispatch', 1, null, 'Runs a task only after I approve it; 1 of 3 requests was approved, run and reported back (Nov 2026).', 'counted', '✅'),
+  ('work-assignment-optimizer', 1, null, 'Assigned 90.7% of about 21K tasks in a July 2026 test run (default fill mode).', 'counted', '✅');
 
 -- Lines that are not in the CV (CV archive section checked 2026-11-25) were approved by the owner for the public
 -- site on 2026-11-25: ECM bullets missing from the CV, every bullet of the new projects 2 and 5, and the new
@@ -141,14 +142,14 @@ insert into project_story (project_slug, step, position, role, body, grade, sour
 
   ('inference-finetuning-b200', 'problem', 1, 'text', 'Many teams'' models share one GPU server. One document task, reading 5 handwritten fields on legal case pages, had no off-the-shelf model we tested that met the accuracy bar; the best passed 2 of 5 fields.', 'estimated', '⚠️'),
   ('inference-finetuning-b200', 'approach', 1, 'item', 'I run model deployments with vLLM on the team''s Kubernetes cluster, behind a LiteLLM gateway.', null, null),
-  ('inference-finetuning-b200', 'approach', 2, 'item', 'For the handwriting task, I set a pass threshold per field, then compared four options with paired 95% confidence intervals on the same 2,280 rows:', 'estimated', '⚠️'),
+  ('inference-finetuning-b200', 'approach', 2, 'item', 'For the handwriting task, I set a pass threshold per field, then compared four options with paired 95% confidence intervals on the same test set:', 'estimated', '⚠️'),
   ('inference-finetuning-b200', 'approach', 3, 'sub', 'the base model', null, null),
   ('inference-finetuning-b200', 'approach', 4, 'sub', 'LoRA fine-tunes', null, null),
   ('inference-finetuning-b200', 'approach', 5, 'sub', 'smaller 9B models', null, null),
   ('inference-finetuning-b200', 'approach', 6, 'sub', 'a page parser feeding the fine-tuned model', null, null),
   ('inference-finetuning-b200', 'impact', 1, 'text', 'Teams share one GPU server, and internal LLM clients reach models through one gateway. No version has passed all 5 fields yet, so none went to production: model choices rest on paired evals, not impressions.', 'estimated', '⚠️'),
 
-  ('call-quality-scoring', 'problem', 1, 'text', 'A team-built pipeline scores 100K+ calls on a typical business day. In Aug 2026 the LLM stopped generating for ~24 h, and no alert fired, because every health check still said OK. It was found by hand.', 'counted', '✅'),
+  ('call-quality-scoring', 'problem', 1, 'text', 'A team-built pipeline scores 100K+ calls on a typical business day. Once, the LLM stopped generating for ~24 h, and no alert fired, because every health check still said OK. It was found by hand.', 'counted', '✅'),
   ('call-quality-scoring', 'approach', 1, 'text', 'My part was the reliability layer, and I aimed it at the service, not its parts:', null, null),
   ('call-quality-scoring', 'approach', 2, 'item', 'a canary that checks the LLM really generates tokens', null, null),
   ('call-quality-scoring', 'approach', 3, 'item', 'an SLO check derived from the service goal', null, null),
@@ -191,14 +192,15 @@ insert into automations (slug, position, title, note, disclosure) values
 -- them as a sub-list with the bullet's single badge after the last item.
 insert into automation_bullets (automation_slug, position, body, grade, source) values
   ('monitoring-workflows', 1, 'Each health check runs as its own scheduled workflow: an hourly LLM canary, an hourly SLO check (will today''s calls be review-ready by 08:00?), and a daily morning summary of p90 turnaround and review-ready rate.', 'estimated', '⚠️'),
-  ('monitoring-workflows', 2, 'Why separate: in Aug 2026 the first canary was a branch in the monitor workflow and never ran, because n8n stops the whole run when the first node throws.', 'estimated', '⚠️'),
+  ('monitoring-workflows', 2, 'Why separate: the first canary was a branch in the monitor workflow and never ran, because n8n stops the whole run when the first node throws.', 'estimated', '⚠️'),
   ('monitoring-workflows', 3, 'Targets come from the service goal: the hourly alarm fires if today''s calls won''t be review-ready by 08:00, and the morning scoreboard grades each day against p90 16 h and 95% review-ready.', 'counted', '✅'),
   ('monitoring-workflows', 4, 'The morning summary is a report, never an alarm: it posts the scoreboard and has no failing condition, so the alarm channel stays meaningful.', 'counted', '✅'),
-  ('nightly-asr-recovery', 1, 'Found the recovery workflow switched off with 193K+ failed recordings waiting (Aug 2026), and turned it on with a watched first run.', 'estimated', '⚠️'),
+  ('nightly-asr-recovery', 1, 'Found the recovery workflow switched off with nearly 200K failed recordings waiting, and turned it on with a watched first run.', 'estimated', '⚠️'),
   ('nightly-asr-recovery', 2, 'Each hourly run inside a 01:00–06:00 window checks the worker and the ASR, sends a one-row canary, then sends a wave capped at 2,500 ASR jobs.', 'counted', '✅'),
-  ('nightly-asr-recovery', 3, 'First night (Aug 2026): 15,005 rows resubmitted, 94.80% recovered, and that day''s service still closed on target.', 'estimated', '⚠️'),
-  ('nightly-asr-recovery', 4, 'Kept a second "recovery" workflow off on purpose. Its filter skipped the status holding 97.6% of the eligible failed rows (Aug 2026), and it started from rows past the recorder''s retention.', 'estimated', '✅ / ⚠️'),
-  ('human-approved-sync', 1, 'Built in my own n8n project: v1 Jul 2026, v2 created Jul 2026 and active, 22 nodes, last edited Nov 2026.', 'estimated', '✅ / ⚠️'),
+  ('nightly-asr-recovery', 3, 'First night: about 15K rows resubmitted, about 95% recovered, and that day''s service still closed on target.', 'estimated', '⚠️'),
+  ('nightly-asr-recovery', 4, 'Kept a second "recovery" workflow off on purpose. Its filter skipped the status holding 97.6% of the eligible failed rows, and it started from rows past the recorder''s retention.', 'estimated', '✅ / ⚠️'),
+  ('human-approved-sync', 1, 'Keeps unreviewed values out of the legacy databases: a person starts every sync, and a guard rejects sends that should not sync.', 'counted', '✅'),
+  ('human-approved-sync', 6, 'Built in my own n8n project: v1 Jul 2026, v2 created Jul 2026 and active, 22 nodes, last edited Nov 2026.', 'estimated', '✅ / ⚠️'),
   ('human-approved-sync', 2, 'One webhook writes reviewed values to the legacy databases of 4 portfolios. An LLM step splits free-text addresses into fields before the write.', 'counted', '✅'),
   ('human-approved-sync', 3, 'Added a guard that rejects sends from parent documents and from states that should not sync; live since 18 Sep 2026.', 'counted', '✅'),
   ('human-approved-sync', 4, 'Fixed the workflow so values the worker blocked stay blocked; before the fix, a fallback could re-send them. The apply failed twice with HTTP 500 until the root cause was found: a WAF blocked one string in the request body. Live since 7 Oct 2026.', 'estimated', '✅ / ⚠️'),
@@ -220,8 +222,8 @@ insert into skill_groups (position, title) values
   (1, 'Document AI'), (2, 'LLM apps & evals'), (3, 'Inference & fine-tuning'), (4, 'Automation & delivery');
 insert into skill_group_items (group_position, position, name) values
   (1, 1, 'OCR (Surya, VLM page parsers)'), (1, 2, 'field extraction'), (1, 3, 'OpenSearch'), (1, 4, 'human review'),
-  (2, 1, 'agents & tool calling'), (2, 2, 'LangGraph'), (2, 3, 'chat with data'), (2, 4, 'LLM-as-judge'),
-  (2, 5, 'eval sets with known answers'), (2, 6, 'citation checks'),
+  (2, 1, 'agents & tool calling'), (2, 2, 'MCP servers'), (2, 3, 'LangGraph'), (2, 4, 'chat with data'),
+  (2, 5, 'LLM-as-judge'), (2, 6, 'eval sets with known answers'), (2, 7, 'citation checks'),
   (3, 1, 'vLLM'), (3, 2, 'LiteLLM'), (3, 3, 'NVIDIA DGX B200'), (3, 4, 'Kubernetes'), (3, 5, 'LoRA fine-tuning'),
   (3, 6, 'paired evals'), (3, 7, 'Airflow'), (3, 8, 'MLflow'),
   (4, 1, 'n8n'), (4, 2, 'canary & SLO'), (4, 3, 'GitLab CI'), (4, 4, 'Python'), (4, 5, 'TypeScript'),

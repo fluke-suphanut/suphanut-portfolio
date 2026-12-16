@@ -8,7 +8,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getContent, isPublicBuild, type Project } from "@/lib/content";
-import { AUTOMATION_LEAD, D_LABELS, DOWNLOADS, F_LABELS, sectionTitle } from "@/lib/copy";
+import { AUTOMATION_LEAD, D_LABELS, DOWNLOADS, F_LABELS, OPEN_SOURCE, sectionTitle } from "@/lib/copy";
 import SHARE from "@/lib/share.json";
 import { CitationDemo, DemoStage, QueueDemo, SearchDemo, SloDemo } from "./demos";
 import { lexend } from "./fonts";
@@ -129,6 +129,7 @@ export default async function FPage() {
             {wordmark}
           </span>
           <NameCard name={profile.name} title={profile.title} typed />
+          <p className="tagline">{profile.tagline}</p>
           <p className="based">{D_LABELS.basedIn}</p>
           <div className="hero-cta">
             <a className="btn btn-primary btn-lg" href="#works">
@@ -211,7 +212,6 @@ export default async function FPage() {
       <section className="sec light" id="automation" aria-labelledby="auto-h">
         <div className="col">
           <div className="sec-head center">
-            <p className="eyebrow">{L.automation.eyebrow}</p>
             <h2 className="sec-title" id="auto-h">
               {sectionTitle("automation")}
             </h2>
@@ -276,29 +276,34 @@ export default async function FPage() {
                   <path d="M20 44v-6c0-2 .5-3.5 2-4.5-6-.6-10-3-10-9.5 0-2.2.8-4 2-5.4-.3-1.4-.3-3.5.5-5 2.2 0 4 1 5.5 2.2a17 17 0 0 1 12 0C33.5 14.6 35.3 13.6 37.5 13.6c.8 1.5.8 3.6.5 5 1.2 1.4 2 3.2 2 5.4 0 6.5-4 8.9-10 9.5 1.5 1 2 2.5 2 4.5v6" />
                 </svg>
               </a>
+              {profile.linkedinUrl && (
+                <a href={profile.linkedinUrl} aria-label={L.contact.linkedin} rel="noopener">
+                  <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="5" y="5" width="42" height="42" rx="8" />
+                    <path d="M16 23v14M16 16v.5M24 37V23M24 29c0-4 2.5-6 6-6s6 2 6 6v8" />
+                  </svg>
+                </a>
+              )}
+            </div>
+            <div className="oss">
+              <h3>{L.contact.openSource}</h3>
+              <ul>
+                {OPEN_SOURCE.map((r) => (
+                  <li key={r.repo}>
+                    <a href={`${profile.githubUrl}/${r.repo}`} rel="noopener">
+                      {r.repo}
+                    </a>
+                    <span>{r.about}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
           <div>
-            <ul className="rows" aria-label={L.contact.rows}>
-              {timeline
-                .filter((t) => t.kind === "work")
-                .map((t) => (
-                  <li key={`${t.role}-${t.org}`} className="row">
-                    <span className="k">{t.period}</span>
-                    <span className="v">
-                      {t.role} · {t.org}
-                    </span>
-                  </li>
-                ))}
-              <li className="row">
-                <span className="k">{L.contact.education}</span>
-                <span className="v">{profile.education}</span>
-              </li>
-            </ul>
             <div className="actions">
               {DOWNLOADS.map((d) => (
                 <a key={d.file} className="btn btn-pill" href={d.href} download={d.file}>
-                  {d.button}
+                  {d.label}
                 </a>
               ))}
               <button className="btn btn-ghost btn-lg" type="button" data-copy-email="">
@@ -348,6 +353,18 @@ export default async function FPage() {
         {demo(2, "citation", P.citation.title, P.citation.how, <CitationDemo />)}
         {demo(3, "slo", P.slo.title, P.slo.how, <SloDemo />)}
         {demo(4, "queue", P.queue.title, P.queue.how, <QueueDemo />)}
+      </div>
+      {/* the way on from the end of the Playground: labels the owner already approved, no new sentence */}
+      <div className="col pg-end">
+        <a className="btn btn-secondary btn-lg" href="#home">
+          {L.nav.home}
+        </a>
+        <a className="btn btn-secondary btn-lg" href="#contact">
+          {L.nav.contact}
+        </a>
+        <a className="btn btn-primary btn-lg" href={cv.href} download={cv.file}>
+          {cv.button}
+        </a>
       </div>
     </>
   );
