@@ -59,15 +59,20 @@ export default function Shell({
 
   // A Playground link starts at the top of its view (as the prototype did). A link from the Playground to a
   // landing section (#contact) lands while that section is still hidden, so the browser cannot scroll to it:
-  // scroll once the landing view is shown.
+  // scroll once the landing view is shown. Links within the landing page are left to the browser, which
+  // already scrolls to them.
   useEffect(() => {
-    const top = () => {
-      if (location.hash === "#playground") scrollTo(0, 0);
-      else if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+    let was = viewOf(location.hash);
+    if (was === "playground") scrollTo(0, 0);
+    const onHash = () => {
+      const now = viewOf(location.hash);
+      if (now === "playground") scrollTo(0, 0);
+      else if (was === "playground" && location.hash.length > 1)
+        requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+      was = now;
     };
-    top();
-    addEventListener("hashchange", top);
-    return () => removeEventListener("hashchange", top);
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
   }, []);
 
   // Esc closes the mobile menu and returns focus to its button.

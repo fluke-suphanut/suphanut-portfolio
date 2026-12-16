@@ -102,3 +102,19 @@ export function parsePack(md) {
     automations,
   };
 }
+
+// The "Short card titles" table (PM decision portfolio-card-short-titles): full title -> the short title that
+// the Works card shows. Throws when the table is missing, so a check built on it cannot pass empty.
+export function parseShortTitles(md) {
+  const lines = md.split("\n");
+  const at = lines.findIndex((l) => /^#{2,4} Short card titles\b/.test(l));
+  if (at < 0) throw new Error('content pack: no "Short card titles" table');
+  const titles = new Map();
+  for (const raw of lines.slice(at + 1)) {
+    if (/^#/.test(raw)) break;
+    const c = raw.match(/^\| `[^`]+` \| (.+?) \| (.+?) \| \d+/);
+    if (c) titles.set(c[1].replace(/\s+/g, " "), c[2].replace(/\s+/g, " "));
+  }
+  if (!titles.size) throw new Error('content pack: the "Short card titles" table has no rows');
+  return titles;
+}

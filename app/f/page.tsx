@@ -129,15 +129,17 @@ export default async function FPage() {
             {wordmark}
           </span>
           <NameCard name={profile.name} title={profile.title} typed />
-          <p className="tagline">{profile.tagline}</p>
-          <p className="based">{D_LABELS.basedIn}</p>
-          <div className="hero-cta">
-            <a className="btn btn-primary btn-lg" href="#works">
-              {L.works.eyebrow}
-            </a>
-            <a className="btn btn-secondary btn-lg" href={cv.href} download={cv.file}>
-              {cv.button}
-            </a>
+          <div className="hero-copy">
+            <p className="tagline">{profile.tagline}</p>
+            <p className="based">{D_LABELS.basedIn}</p>
+            <div className="hero-cta">
+              <a className="btn btn-primary btn-lg" href="#works">
+                {L.works.eyebrow}
+              </a>
+              <a className="btn btn-secondary btn-lg" href={cv.href} download={cv.file}>
+                {cv.button}
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -285,20 +287,9 @@ export default async function FPage() {
                 </a>
               )}
             </div>
-            <div className="oss">
-              <h3>{L.contact.openSource}</h3>
-              <ul>
-                {OPEN_SOURCE.map((r) => (
-                  <li key={r.repo}>
-                    <a href={`${profile.githubUrl}/${r.repo}`} rel="noopener">
-                      {r.repo}
-                    </a>
-                    <span>{r.about}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
+          {/* The downloads come before Open source in the reading order, so the one-column layout (<= 1199px)
+              shows them first; from 1200px Open source sits under the left column (f.css .oss). */}
           <div>
             <div className="actions">
               {DOWNLOADS.map((d) => (
@@ -310,6 +301,19 @@ export default async function FPage() {
                 {L.contact.copyEmail}
               </button>
             </div>
+          </div>
+          <div className="oss">
+            <h3>{L.contact.openSource}</h3>
+            <ul>
+              {OPEN_SOURCE.map((r) => (
+                <li key={r.repo}>
+                  <a href={`${profile.githubUrl}/${r.repo}`} rel="noopener">
+                    {r.repo}
+                  </a>
+                  <span>{r.about}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

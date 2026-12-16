@@ -15,15 +15,20 @@
 //   first screen, slider values with units; on the public build also robots.txt, sitemap.xml and the `_headers`
 //   (immutable hashed files, CSP, no framing). No page may report a CSP violation.
 //   F-roundA (2026-12-16, content-pack Round A): short card titles never cut at 1440 and 390 and the full title in
-//   each dialog, one alt text per demo screen, a tag per automation story, Contact without the experience rows and
-//   with LinkedIn and Open source, the way on at the end of the Playground, and a logo name that starts with "FLUKE".
+//   each dialog (with --pack: the short title of the pack's "Short card titles" table), one alt text per demo
+//   screen, a tag per automation story, Contact without the experience rows and with LinkedIn and Open source,
+//   the way on at the end of the Playground, and a logo name that starts with "FLUKE".
+//   F-followup (2026-12-17, decision portfolio-em-roundA-followups): both hero buttons inside a 1440x780 and a
+//   1440x900 window with the tagline under the ghost word, Numbers values on one line at 900, 1024 and 1145px,
+//   the downloads before Open source in the one-column Contact (1199 and 390), and the last footer line clear of
+//   Back to top at 390.
 // Usage: node scripts/check-pages.mjs [base=http://localhost:8787] [--pack <content-pack.md>] [--public]
 //   --public: the public build (default base :8788); F is checked at `/`, and /a-/d and /f are not opened.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
-import { parsePack } from "./content-pack.mjs";
+import { parsePack, parseShortTitles } from "./content-pack.mjs";
 
 const DOWNLOADS = JSON.parse(await readFile(new URL("../lib/downloads.json", import.meta.url), "utf8"));
 const SHARE = JSON.parse(await readFile(new URL("../lib/share.json", import.meta.url), "utf8"));
@@ -40,6 +45,8 @@ if (isPublic && packPath) {
   process.exit(2);
 }
 const base = argv[0] ?? (isPublic ? "http://localhost:8788" : "http://localhost:8787");
+// with --pack, each Works card must show the short title that the content pack gives its full title
+const shortTitles = packPath ? parseShortTitles(await readFile(packPath, "utf8")) : null;
 const D = "/d";
 const F = isPublic ? "/" : "/f";
 const VARIANTS = isPublic ? [] : ["/a", "/b", "/c", "/d"];
@@ -57,9 +64,9 @@ const browser = await chromium.launch({
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
 
-async function open(route, { width = 1440, reduced = false } = {}) {
+async function open(route, { width = 1440, height = 900, reduced = false } = {}) {
   const ctx = await browser.newContext({
-    viewport: { width, height: 900 },
+    viewport: { width, height },
     isMobile: width < 500,
     hasTouch: width < 500,
     reducedMotion: reduced ? "reduce" : "no-preference",
@@ -429,6 +436,11 @@ try {
     check("F-roundA", F, "9 cards show a short title (<= 26 chars); each dialog shows the card's full title",
       cardsShown.length === 9 && cardsShown.every((c) => c.shown.length <= 26 && c.full && titleOf[c.key] === c.full),
       JSON.stringify(cardsShown.filter((c) => c.shown.length > 26 || titleOf[c.key] !== c.full)));
+    if (shortTitles) {
+      const wrong = cardsShown.filter((c) => shortTitles.get(c.full?.replace(/\s+/g, " ")) !== c.shown.replace(/\s+/g, " "));
+      check("F-roundA", F, `9 cards show the content pack's short title for their full title (${shortTitles.size} rows)`,
+        cardsShown.length === 9 && wrong.length === 0, JSON.stringify(wrong));
+    }
     const alts = inDialogs.flatMap((d) => d.alts);
     check("F-roundA", F, `demo screens: ${alts.length} images, all alt texts different and ending "Sample data."`,
       alts.length === 7 && new Set(alts).size === 7 && alts.every((a) => a.endsWith(" Sample data.")), JSON.stringify(alts.map((a) => a.slice(0, 40))));
@@ -548,6 +560,51 @@ try {
     await page.waitForTimeout(600);
     const at = await page.evaluate(() => Math.round(document.getElementById("contact")?.getBoundingClientRect().top ?? -1));
     check("F-roundA", F + "#playground", `Contact link lands on #contact (top ${at} px)`, at >= 0 && at < 200, String(at));
+    await ctx.close();
+  }
+  // ---- F-followup: the hero buttons fit a laptop window, and the tagline starts under the ghost word's line box
+  for (const [width, height] of [[1440, 780], [1440, 900]]) {
+    const { page, ctx } = await open(F, { width, height });
+    const h = await page.evaluate(() => {
+      const b = [...document.querySelectorAll(".hero-cta a")].map((a) => a.getBoundingClientRect());
+      const ghost = [...document.querySelectorAll(".hero .ghost span")].pop()?.getBoundingClientRect();
+      return { n: b.length, top: Math.round(Math.min(...b.map((r) => r.top))), bottom: Math.round(Math.max(...b.map((r) => r.bottom))),
+        ghostEnd: Math.round(ghost?.bottom ?? -1), tagline: Math.round(document.querySelector(".hero .tagline")?.getBoundingClientRect().top ?? -1) };
+    });
+    check("F-followup", F, `hero buttons inside ${width}x${height} (bottom ${h.bottom}), tagline under the ghost word`,
+      h.n === 2 && h.top >= 0 && h.bottom <= height && h.ghostEnd > 0 && h.tagline >= h.ghostEnd, JSON.stringify(h));
+    await ctx.close();
+  }
+  // ---- F-followup: each Numbers value stays on one line where the three columns are narrowest
+  for (const width of [900, 1024, 1145]) {
+    const { page, ctx } = await open(F, { width });
+    const v = await page.$$eval("#numbers .metric .v", (vs) => vs.map((e) => ({
+      v: e.textContent.trim(), lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) })));
+    check("F-followup", F, `Numbers: ${v.length} values on one line at ${width}`, v.length === 3 && v.every((x) => x.lines === 1), JSON.stringify(v));
+    await ctx.close();
+  }
+  // ---- F-followup: in the one-column Contact the CV and resume buttons come before Open source
+  for (const width of [1199, 390]) {
+    const { page, ctx } = await open(F, { width });
+    const y = await page.evaluate(() => ({
+      actions: Math.round(document.querySelector("#contact .actions")?.getBoundingClientRect().top ?? -1),
+      oss: Math.round(document.querySelector("#contact .oss")?.getBoundingClientRect().top ?? -1) }));
+    check("F-followup", F, `Contact: downloads above Open source at ${width}`, y.actions >= 0 && y.oss > y.actions, JSON.stringify(y));
+    await ctx.close();
+  }
+  // ---- F-followup: at the end of the page Back to top leaves the footer text readable (390)
+  {
+    const { page, ctx } = await open(F, { width: 390, height: 844 });
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await page.waitForFunction(() => !!document.getElementById("fab"), null, { timeout: 3000 }).catch(() => {});
+    const hit = await page.evaluate(() => {
+      const f = document.getElementById("fab")?.getBoundingClientRect();
+      if (!f) return "no Back to top";
+      const rg = document.createRange();
+      rg.selectNodeContents(document.querySelector(".foot-note"));
+      return [...rg.getClientRects()].some((b) => b.right > f.left && b.left < f.right && b.bottom > f.top && b.top < f.bottom) ? "covered" : "clear";
+    });
+    check("F-followup", F, `footer text clear of Back to top at 390 (${hit})`, hit === "clear", hit);
     await ctx.close();
   }
   // ---- F-polish (public build): robots.txt and sitemap.xml are the site's own; `_headers` is served

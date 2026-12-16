@@ -1,5 +1,6 @@
 -- Reverses supabase/migrations/20261216000000_round_a.sql: drops projects.short_title and profile.linkedin_url.
--- Run it by hand (psql -v ON_ERROR_STOP=1 -f ...); db:migrate never applies it. The seed sets both values again.
+-- Run it by hand (psql -v ON_ERROR_STOP=1 -f ...); db:migrate never applies it. Afterwards the Round A seed
+-- fails, because it writes both columns: re-seed with the seed of the revision you roll back to.
 begin;
 
 alter table profile
