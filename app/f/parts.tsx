@@ -11,9 +11,11 @@ export const IMG = "/d";
 
 // F art in public/d (redesign 2026-12-11), each at 720 and 1440 px wide: a cover per featured project and a drawing
 // per smaller card, named by project slug, and the demo screen in the dialog, named by demo prefix. The browser
-// picks the width from srcSet and sizes. A missing file fails the build.
+// picks the width from srcSet and sizes. A missing file fails the build, and so does a stem that is not a plain
+// file name: slug and demo_prefix come from the DB, and only slug has a DB check.
 type Art = { src: string; srcSet: string };
 function art(stem: string): Art {
+  if (!/^[a-z0-9-]+$/.test(stem)) throw new Error(`/f: image stem ${JSON.stringify(stem)} is not [a-z0-9-]+`);
   const file = (w: number) => `${IMG}/${stem}-${w}.webp`;
   for (const w of [720, 1440]) {
     if (!existsSync(path.join(process.cwd(), "public", file(w)))) throw new Error(`/f: missing public${file(w)}`);
@@ -206,9 +208,8 @@ export function AutoCard({ automation, index }: { automation: Automation; index:
             <Graded text={first.body} grade={first.grade} />
           </p>
         )}
-        <button className="more" type="button" data-open={autoKey(index)} aria-haspopup="dialog">
+        <button className="more" type="button" data-open={autoKey(index)} aria-haspopup="dialog" aria-label={`${L.automation.readStory}: ${automation.title}`}>
           {L.automation.readStory}
-          <span className="sr-only">: {automation.title}</span>
         </button>
       </div>
     </article>
@@ -308,7 +309,12 @@ export function FeaturedBody({ project }: { project: Project }) {
         ))}
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="case-cover" {...coverOf(project)} sizes={DIALOG_SIZES} alt="" width={720} height={480} />
+      <img className="case-cover" {...coverOf(project)} sizes={DIALOG_SIZES} alt="" loading="lazy" width={720} height={480} />
+      <Step title={S.impact}>
+        <p>
+          <Graded text={story.impact.body} grade={story.impact.grade} />
+        </p>
+      </Step>
       <Step title={S.problem}>
         <p>
           <Graded text={story.problem.body} grade={story.problem.grade} />
@@ -317,6 +323,13 @@ export function FeaturedBody({ project }: { project: Project }) {
       <Step title={S.approach}>
         <ApproachSteps lines={story.approach} />
       </Step>
+      {screen && (
+        <figure className="case-fig">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...screen} sizes={DIALOG_SIZES} alt={L.dialog.featuredDemo} loading="lazy" width={720} height={450} />
+          <figcaption>{CAPTION}</figcaption>
+        </figure>
+      )}
       <Step title={S.result}>
         <div>
           {groups.map((g, i) => (
@@ -329,19 +342,7 @@ export function FeaturedBody({ project }: { project: Project }) {
               </ul>
             </div>
           ))}
-          {screen && (
-            <figure className="case-fig">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...screen} sizes={DIALOG_SIZES} alt={L.dialog.featuredDemo} loading="lazy" width={720} height={450} />
-              <figcaption>{CAPTION}</figcaption>
-            </figure>
-          )}
         </div>
-      </Step>
-      <Step title={S.impact}>
-        <p>
-          <Graded text={story.impact.body} grade={story.impact.grade} />
-        </p>
       </Step>
       <StepLegend />
     </>

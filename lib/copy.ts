@@ -135,6 +135,9 @@ export const F_LABELS = {
       waiting: "Calls still waiting",
       rate: "Calls scored in the last hour",
       perHour: " / h",
+      // spoken values of the two sliders (aria-valuetext), so a screen reader says the unit, not a bare number
+      waitingValue: (n: string) => `${n} calls`,
+      rateValue: (n: string) => `${n} calls per hour`,
       now: "Time now",
       deadline: "08:00 deadline",
       empty: "Nothing waiting: review-ready now.",

@@ -2,6 +2,9 @@
 // reference site's tone and a Playground of four demos on sample data (#playground). One route, two views switched
 // by the URL hash, as in the prototype.
 // Content comes from the DB through getContent(); UI text from lib/copy.ts (F_LABELS and the shared labels).
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getContent, isPublicBuild, type Project } from "@/lib/content";
@@ -12,7 +15,6 @@ import { lexend } from "./fonts";
 import {
   AllBody,
   ArrowDown,
-  ArrowUpRight,
   AutoBody,
   AutoCard,
   Badge,
@@ -45,12 +47,15 @@ export async function generateMetadata(): Promise<Metadata> {
     ? [`${profile.name} · ${profile.title}`, profile.tagline, "/"]
     : [`${profile.name} · ${profile.title} · ${L.name}`, L.description, "/f"];
   // Link previews (Open Graph, Twitter/X card): the image from scripts/og-image.mjs, at absolute URLs on the site.
+  // ?v= is the image's own hash, so Facebook and LINE fetch a redrawn image instead of their cached copy.
   const { file, width, height } = SHARE.image;
-  const image = { url: `/${file}`, width, height, alt: `${profile.name} · ${profile.title}` };
+  const version = createHash("sha256").update(readFileSync(path.join(process.cwd(), "public", file))).digest("hex").slice(0, 8);
+  const image = { url: `/${file}?v=${version}`, width, height, alt: `${profile.name} · ${profile.title}` };
   return {
     metadataBase: new URL(SHARE.site),
     title,
     description,
+    alternates: { canonical: url },
     openGraph: { type: "website", url, title, description, images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
@@ -179,7 +184,7 @@ export default async function FPage() {
           <div className="sec-head">
             <p className="eyebrow">{L.works.eyebrow}</p>
             <h2 className="sec-title" id="works-h">
-              {sectionTitle("projects")} <ArrowDot />
+              {sectionTitle("projects")}
             </h2>
           </div>
           <div className="rail">
@@ -208,7 +213,7 @@ export default async function FPage() {
           <div className="sec-head center">
             <p className="eyebrow">{L.automation.eyebrow}</p>
             <h2 className="sec-title" id="auto-h">
-              {sectionTitle("automation")} <ArrowDot />
+              {sectionTitle("automation")}
             </h2>
             <p className="lead">{AUTOMATION_LEAD}</p>
           </div>
@@ -327,12 +332,13 @@ export default async function FPage() {
       <section className="pg-hero on-dark" aria-labelledby="pg-h">
         <Shapes petal={false} />
         <div className="col">
-          <h1 id="pg-h">
+          {/* h2: the page's one h1 is the landing hero's; the Playground is a view of the same page */}
+          <h2 id="pg-h">
             {P.title}{" "}
             <span className="ring-arrow" aria-hidden="true">
               <ArrowDown />
             </span>
-          </h1>
+          </h2>
           <p className="lead">{P.lead}</p>
           <Legend />
         </div>
@@ -362,12 +368,6 @@ export default async function FPage() {
     </div>
   );
 }
-
-const ArrowDot = () => (
-  <span className="arrow-dot" aria-hidden="true">
-    <ArrowUpRight />
-  </span>
-);
 
 function RailControls({ prev, next }: { prev: string; next: string }) {
   return (

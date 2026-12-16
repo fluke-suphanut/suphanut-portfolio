@@ -5,10 +5,13 @@
 //   - PORTFOLIO_PUBLIC=1: drops 'new_pending' rows, allows indexing, hides the links back to the chooser.
 // It builds from a copy of the sources in .public-build/ with the prototype routes removed, so the local
 // build (out/, served by `npm run preview` on :8787) and the source tree are never touched.
+// After the build (scripts/public-output.mjs): images under d/ and demo/ that the page does not name are deleted,
+// and `_headers` sets long caching for hashed files and the security headers (CSP with this build's script hashes).
 // Output: out-public/. Usage: DATABASE_URL=... node scripts/build-public.mjs
 import { cp, mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { pruneUnreferenced, writeHeaders } from "./public-output.mjs";
 
 const repo = process.cwd();
 const stage = path.join(repo, ".public-build");
@@ -27,8 +30,6 @@ for (const f of ["app", "components", "lib", "public", "next.config.ts", "tsconf
 await symlink(path.join(repo, "node_modules"), path.join(stage, "node_modules"));
 
 // Routes: drop the prototypes and the chooser; F moves to a private folder (not a route) and becomes `/`.
-// public/d (F's covers, card drawings, demo screens and portrait) stays. public/demo stays too, although F no longer
-// shows it since the redesign of 2026-12-11.
 for (const f of ["app/a", "app/b", "app/c", "app/d", "app/page.tsx", "app/fonts-c.ts"])
   await rm(path.join(stage, f), { recursive: true, force: true });
 await rename(path.join(stage, "app/f"), path.join(stage, "app/_f"));
@@ -57,4 +58,6 @@ if (r.status !== 0) process.exit(r.status ?? 1);
 await rm(out, { recursive: true, force: true });
 await rename(path.join(stage, "out"), out);
 await rm(stage, { recursive: true, force: true });
-console.log(`public build written to ${path.relative(repo, out)}/`);
+const pruned = await pruneUnreferenced(out);
+const scripts = await writeHeaders(out);
+console.log(`public build written to ${path.relative(repo, out)}/ (${pruned.length} unused images left out, CSP with ${scripts} inline script hashes)`);

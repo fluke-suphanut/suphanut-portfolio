@@ -11,8 +11,12 @@
 //   no "Prototype" in the title or the description, no "Prototype F2" label in the visible text, and no grade
 //   badges (F-grades, as D-grades). F-share: the link preview (Open Graph and Twitter card, lib/share.json) points
 //   at absolute URLs on the site, and the image is served by this build as a 1200x630 PNG without metadata.
+//   F-polish (2026-12-16): one h1, a canonical link, og:image versioned by its hash, Back to top only after the
+//   first screen, slider values with units; on the public build also robots.txt, sitemap.xml and the `_headers`
+//   (immutable hashed files, CSP, no framing). No page may report a CSP violation.
 // Usage: node scripts/check-pages.mjs [base=http://localhost:8787] [--pack <content-pack.md>] [--public]
 //   --public: the public build (default base :8788); F is checked at `/`, and /a-/d and /f are not opened.
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
@@ -60,6 +64,11 @@ async function open(route, { width = 1440, reduced = false } = {}) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // a CSP that blocks one of the page's own scripts, fonts or images shows up here, not as a page error
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (e) => window.__cspViolations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
   await page.goto(base + route, { waitUntil: "networkidle" });
   return { page, ctx, errors };
 }
@@ -448,7 +457,59 @@ try {
     const anims = await page.evaluate(() => document.getAnimations().length);
     check("AC4", F, "hero animation runs", anims > 0, `${anims} animations`);
     check("—", F, "no page errors", errors.length === 0, errors.join(" | "));
+
+    // ---- F-polish: one h1 in the whole document (the Playground title is an h2), the canonical URL, og:image
+    // carrying ?v=<first 8 hex of its sha256>, slider values spoken with units, button names without " :"
+    const pol = await page.evaluate(() => ({
+      h1: document.querySelectorAll("h1").length,
+      canonical: document.querySelector('link[rel="canonical"]')?.href ?? "",
+      sliders: [...document.querySelectorAll('#playground input[type="range"]')].map((r) => r.getAttribute("aria-valuetext") ?? ""),
+      names: [...document.querySelectorAll("button[aria-label], a[aria-label]")].map((b) => b.getAttribute("aria-label")).filter((n) => / :/.test(n)),
+    }));
+    check("F-polish", F, "one h1 on the page", pol.h1 === 1, JSON.stringify(pol.h1));
+    check("F-polish", F, `canonical ${new URL(F, SHARE.site).href}`, pol.canonical === new URL(F, SHARE.site).href, pol.canonical);
+    const v = onSite(og.image) ? new URL(og.image).searchParams.get("v") : null;
+    const ogHash = createHash("sha256").update(ogBytes).digest("hex").slice(0, 8);
+    check("F-polish", F, "og:image is versioned by the served image's hash", !!v && v === ogHash, JSON.stringify({ v, ogHash }));
+    check("F-polish", F, "both sliders have aria-valuetext with a unit", pol.sliders.length === 2 && pol.sliders.every((t) => /\d calls/.test(t)), JSON.stringify(pol.sliders));
+    check("F-polish", F, 'no accessible name with a space before ":"', pol.names.length === 0, JSON.stringify(pol.names));
+    const csp = await page.evaluate(() => window.__cspViolations);
+    check("F-polish", F, "no CSP violation on the page or in its dialogs", csp.length === 0, JSON.stringify(csp));
     await ctx.close();
+  }
+  // ---- F-polish: Back to top is absent at the top of each view and appears after one screen of scrolling
+  for (const [hash, width] of [["", 1440], ["", 390], ["#playground", 1440]]) {
+    const { page, ctx } = await open(F + hash, { width });
+    const at = async () => page.evaluate(() => ({ y: Math.round(scrollY), fab: !!document.getElementById("fab") }));
+    const top = await at();
+    await page.evaluate(() => scrollTo(0, innerHeight * 1.5));
+    await page.waitForFunction(() => !!document.getElementById("fab"), null, { timeout: 3000 }).catch(() => {});
+    const down = await at();
+    check("F-polish", F + hash, `Back to top hidden at the top, shown after one screen (${width})`, !top.fab && down.fab, JSON.stringify({ top, down }));
+    await ctx.close();
+  }
+  // ---- F-polish (public build): robots.txt and sitemap.xml are the site's own; `_headers` is served
+  if (isPublic) {
+    const get = async (p) => {
+      const r = await fetch(new URL(p, base));
+      return { status: r.status, text: await r.text(), h: r.headers };
+    };
+    const robots = await get("/robots.txt");
+    const sitemap = await get("/sitemap.xml");
+    const home = await get("/");
+    const chunk = home.text.match(/\/_next\/static\/[^"]+\.js/)?.[0];
+    const asset = chunk ? await get(chunk) : null;
+    const sitemapUrl = new URL("/sitemap.xml", SHARE.site).href;
+    check("F-polish", "/", "robots.txt allows the site and names the sitemap",
+      robots.status === 200 && /User-Agent: \*\nAllow: \//i.test(robots.text) && robots.text.includes(`Sitemap: ${sitemapUrl}`), JSON.stringify(robots.text));
+    check("F-polish", "/", "sitemap.xml lists the home page", sitemap.status === 200 && sitemap.text.includes(`<loc>${new URL("/", SHARE.site).href}</loc>`), sitemap.text.slice(0, 200));
+    const cspHeader = home.h.get("content-security-policy") ?? "";
+    check("F-polish", "/", "headers: CSP with script hashes and frame-ancestors 'none', X-Frame-Options DENY, Permissions-Policy",
+      /script-src 'self' 'sha256-/.test(cspHeader) && !/script-src[^;]*unsafe-inline/.test(cspHeader) && /frame-ancestors 'none'/.test(cspHeader) &&
+        home.h.get("x-frame-options") === "DENY" && /camera=\(\)/.test(home.h.get("permissions-policy") ?? ""),
+      JSON.stringify({ csp: cspHeader.slice(0, 120), xfo: home.h.get("x-frame-options"), pp: home.h.get("permissions-policy") }));
+    check("F-polish", "/", "hashed /_next/static files: Cache-Control immutable for a year",
+      /max-age=31536000/.test(asset?.h.get("cache-control") ?? "") && /immutable/.test(asset?.h.get("cache-control") ?? ""), JSON.stringify({ chunk, cc: asset?.h.get("cache-control") }));
   }
   // ---- F views: #playground opens the four demos at the top of the page; the retired #system opens the landing page
   for (const [hash, view] of [["#playground", "playground"], ["#system", "landing"]]) {

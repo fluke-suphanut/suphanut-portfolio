@@ -126,10 +126,12 @@ export default function Shell({
 
   useTypedNameCard();
   useRails();
+  const fab = useScrolledPastFirstScreen();
 
   const onFab = () => {
     scrollTo({ top: 0 });
-    const h = document.querySelector<HTMLElement>(`[data-view="${view}"] h1`);
+    // the view's top heading: the hero h1 on the landing page, the Playground's h2
+    const h = document.querySelector<HTMLElement>(`[data-view="${view}"] :is(h1, h2)`);
     if (!h) return;
     if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
     h.focus({ preventScroll: true });
@@ -193,11 +195,13 @@ export default function Shell({
         </div>
       </main>
 
-      <button className="fab" type="button" id="fab" aria-label={L.backToTop} onClick={onFab}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 19V5M5 12l7-7 7 7" />
-        </svg>
-      </button>
+      {fab && (
+        <button className="fab" type="button" id="fab" aria-label={L.backToTop} onClick={onFab}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V5M5 12l7-7 7 7" />
+          </svg>
+        </button>
+      )}
       <div className={`toast${toast.show ? " show" : ""}`} role="status" aria-live="polite">
         {toast.text}
       </div>
@@ -222,6 +226,22 @@ export default function Shell({
       </dialog>
     </>
   );
+}
+
+// Back to top shows once the page has scrolled past its first screen, so it never covers the top of a view.
+function useScrolledPastFirstScreen() {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const update = () => setPast(scrollY > innerHeight);
+    update();
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    return () => {
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
+    };
+  }, []);
+  return past;
 }
 
 // Types the name card's two lines once, after a short pause; with reduced motion they appear at once.

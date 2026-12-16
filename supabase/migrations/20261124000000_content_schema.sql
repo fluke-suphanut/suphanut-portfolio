@@ -34,7 +34,7 @@ create table projects (
   status        text not null,           -- honest state, e.g. 'production', 'pilot', 'prototype'
   summary       text,                    -- one line; required for cards
   stack         text[] not null default '{}',
-  demo_prefix   text,                    -- image prefix in public/demo, e.g. 'call-scoring'
+  demo_prefix   text,                    -- demo image stem, e.g. 'call-scoring': public/demo (A-D), public/d/f-screen-<stem>-{720,1440}.webp (F); [a-z0-9-] only, F's build checks it
   demo_product  text,                    -- made-up product name shown with the demo image, e.g. 'CallScore'
   disclosure    disclosure_state not null default 'cv',
   check (kind = 'featured' or summary is not null)

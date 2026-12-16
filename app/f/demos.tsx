@@ -214,7 +214,14 @@ export function SloDemo() {
         <label htmlFor={ids.wait}>
           {P.slo.waiting} <output htmlFor={ids.wait}>{waiting.toLocaleString("en-US")}</output>
         </label>
-        <input type="range" id={ids.wait} {...SLO_RANGE.waiting} value={waiting} onChange={(e) => setWaiting(+e.target.value)} />
+        <input
+          type="range"
+          id={ids.wait}
+          {...SLO_RANGE.waiting}
+          value={waiting}
+          aria-valuetext={P.slo.waitingValue(waiting.toLocaleString("en-US"))}
+          onChange={(e) => setWaiting(+e.target.value)}
+        />
       </div>
       <div className="pg-field">
         <label htmlFor={ids.rate}>
@@ -224,7 +231,14 @@ export function SloDemo() {
             {P.slo.perHour}
           </output>
         </label>
-        <input type="range" id={ids.rate} {...SLO_RANGE.rate} value={rate} onChange={(e) => setRate(+e.target.value)} />
+        <input
+          type="range"
+          id={ids.rate}
+          {...SLO_RANGE.rate}
+          value={rate}
+          aria-valuetext={P.slo.rateValue(rate.toLocaleString("en-US"))}
+          onChange={(e) => setRate(+e.target.value)}
+        />
       </div>
       <div className="pg-field">
         <label htmlFor={ids.now}>{P.slo.now}</label>

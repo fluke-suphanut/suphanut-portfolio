@@ -3,14 +3,15 @@
 //   --images (AC D6): every image file in the build must be a storybook-public demo drawing (out/demo/),
 //   a file named in the generated-images README (out/d/), or a site icon file listed in its "Site icon (D6b)"
 //   section and byte-identical to the copy in its icon/ folder, or the link-preview image (lib/share.json, drawn by
-//   scripts/og-image.mjs from the listed portrait cutout): a PNG at the root of the size named there, with no
-//   metadata chunks (no EXIF, ICC, XMP or text).
+//   scripts/og-image.mjs from the listed portrait cutout): a well-formed PNG (scripts/png.mjs) at the root of the
+//   size named there, with no metadata chunks (no EXIF, ICC, XMP or text).
 //   --rules <file>: the private word list (default scripts/leak-rules.local.json, git-ignored). It holds the
 //   owner's real names (domains, internal repo names, provenance file names) so they never enter the repo.
 //   Start from scripts/leak-rules.example.json. The scan refuses to run without a rules file.
 // Prints counts only (never the matched secrets themselves) and exits 1 on any hit.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { pngChunks } from "./png.mjs";
 
 const args = process.argv.slice(2);
 const takeOpt = (flag) => {
@@ -136,14 +137,16 @@ if (imagesReadme) {
   const SHARE = JSON.parse(await readFile(path.join(import.meta.dirname, "../lib/share.json"), "utf8"));
   const PNG_CHUNKS = new Set(["IHDR", "PLTE", "tRNS", "pHYs", "IDAT", "IEND"]);
   const cleanSharePng = (buf) => {
-    if (!buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return false;
-    if (buf.readUInt32BE(16) !== SHARE.image.width || buf.readUInt32BE(20) !== SHARE.image.height) return false;
-    for (let i = 8; i < buf.length; ) {
-      const len = buf.readUInt32BE(i);
-      if (!PNG_CHUNKS.has(buf.toString("latin1", i + 4, i + 8))) return false;
-      i += 12 + len;
+    let chunks;
+    try {
+      chunks = pngChunks(buf);
+    } catch (e) {
+      console.log(`       share image ${SHARE.image.file}: ${e.message}`);
+      return false;
     }
-    return buf.length <= SHARE.image.maxBytes;
+    const ihdr = chunks[0].data;
+    return ihdr.readUInt32BE(0) === SHARE.image.width && ihdr.readUInt32BE(4) === SHARE.image.height &&
+      chunks.every((c) => PNG_CHUNKS.has(c.type)) && buf.length <= SHARE.image.maxBytes;
   };
   const shareOk = images.includes(SHARE.image.file) && cleanSharePng(await readFile(path.join(dir, SHARE.image.file)));
   const verdict = images.map((rel) => {
