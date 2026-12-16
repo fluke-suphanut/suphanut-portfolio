@@ -59,9 +59,9 @@ supabase/migrations + supabase/seed.sql
 3. Run `npm run preview` and the checks in [Testing & Evaluation](#testing--evaluation) against http://localhost:8787.
 4. Copy the CV and resume PDFs in with `npm run media:import-cv`, then run `npm run build:public`.
 5. Run `npm run preview:public` and the checks with `--public` against http://localhost:8788.
-6. Deploy `out-public/` with Wrangler, then run `npm run check:routes -- https://suphanut.pages.dev --public`.
+6. After QA passes, deploy the `out-public/` folder that QA checked, not a new build, then run `npm run check:routes -- https://suphanut.pages.dev --public`. See [Deploy the build that QA checked](#deploy-the-build-that-qa-checked).
 
-To publish new PDFs, `npm run release:cv` copies the approved PDFs, runs the public build, deploys, and checks the live PDFs after the deploy.
+To publish new PDFs, swap them into the `out-public/` folder that is live and deploy that folder. See [Release the CV and resume PDFs](docs/release-cv.md).
 
 ## Tech Stack
 
@@ -122,7 +122,7 @@ Set these in your shell or secret store. Never write the values into a file in t
 
 Other files:
 
-- [`lib/downloads.json`](lib/downloads.json): the file names of the CV and resume PDFs.
+- [`lib/downloads.json`](lib/downloads.json): the file names of the CV and resume PDFs, and the labels of their download buttons in Contact, such as "Download CV (2 pages)". When a PDF gets a different page count, change its label.
 - `scripts/leak-rules.local.json`: the private word list for `check:leaks`. Git ignores it. Start from [`scripts/leak-rules.example.json`](scripts/leak-rules.example.json). Pass another path with `--rules <file>`.
 - [`wrangler.jsonc`](wrangler.jsonc) and [`wrangler.public.jsonc`](wrangler.public.jsonc): the local preview configs for `out/` and `out-public/`.
 
@@ -150,16 +150,30 @@ npm run preview:public    # http://localhost:8788
 2. It writes `_redirects`, so `/d` and `/f` answer with a 301 to `/`.
 3. It builds with `PORTFOLIO_PUBLIC=1`. That setting drops rows that are not approved for publication, allows search engines to index the page, sets the page title and description, and hides the grade badges and their legend (the footnote under the numbers stays).
 4. It moves the result to `out-public/`.
-5. It deletes the images under `out-public/d/` and `out-public/demo/` that no built HTML, JavaScript, CSS, or data file names. Only the images that design F shows are deployed ([`scripts/public-output.mjs`](scripts/public-output.mjs)).
+5. It deletes the images under `out-public/d/` and `out-public/demo/` that no built text file names (HTML, JavaScript, CSS, JSON, RSC payload, XML, SVG, or web manifest). Only the images that design F shows are deployed ([`scripts/public-output.mjs`](scripts/public-output.mjs)). When a text file names an image under `/d/` or `/demo/` that is not in the output, the build fails, so a broken image never ships.
 6. It writes `out-public/_headers`, which Cloudflare Pages reads:
 	- `/_next/static/*` (files with a hash in the name): `Cache-Control: public, max-age=31536000, immutable`.
-	- Every path: a `Content-Security-Policy` that allows scripts only from the site itself and the inline scripts of this build, listed by their sha256, and images, fonts, and connections only from the site; `frame-ancestors 'none'` and `X-Frame-Options: DENY`, so no other site can frame the page; and a `Permissions-Policy` that turns off the camera, microphone, location, payment, USB, and motion sensors.
+	- Every path gets these three headers:
+		- `Content-Security-Policy`, in this form:
+
+			```text
+			default-src 'self'; script-src 'self' 'sha256-…' …; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+			```
+
+			Scripts load only from the site and from the inline scripts of this build, listed by their sha256. Styles load from the site, and inline `style` attributes are allowed, because React writes some styles as attributes. Styles cannot run code. Images load from the site and from `data:` URLs. Fonts and connections are allowed only to the site. `frame-ancestors 'none'` stops other sites from framing the page.
+		- `X-Frame-Options: DENY`, which also stops framing, for older browsers.
+		- `Permissions-Policy: accelerometer=(), browsing-topics=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()`. It turns off the motion sensors, the camera, the microphone, location, payment, and USB, and keeps the page out of the browser's Topics API for ad interests (`browsing-topics`).
 
 	The script hashes change with every build, so the file is made at build time and is not in `public/`. The build fails when a line of the file is longer than 2,000 characters, the limit that Cloudflare reads.
 
-The script never changes `out/` or your source tree. The local build in `out/` has no `_headers`, so `npm run preview` serves it without these headers.
+The script never changes `out/` or your source tree. The local build in `out/` has no `_headers`, so `npm run preview` serves it without these headers. `npm run preview:public` serves `out-public/` with them, so you can look at the headers before a deploy:
 
-Both builds also write `robots.txt` and `sitemap.xml` ([`app/robots.ts`](app/robots.ts), [`app/sitemap.ts`](app/sitemap.ts)), and the design F page has a canonical link. In the public build, `robots.txt` allows every path and names the sitemap, and `sitemap.xml` lists `/`. In the local build, `robots.txt` disallows every path and the sitemap is empty. The addresses come from `site` in [`lib/share.json`](lib/share.json).
+```bash
+npm run preview:public                   # in one terminal
+curl -sI http://localhost:8788/          # in another: Content-Security-Policy, X-Frame-Options, Permissions-Policy
+```
+
+Both builds also write `robots.txt` and `sitemap.xml` ([`app/robots.ts`](app/robots.ts), [`app/sitemap.ts`](app/sitemap.ts)), and the design F page has a canonical link. In the public build, `robots.txt` allows every path and names the sitemap, and `sitemap.xml` lists the home page. The home page address has no `/` at the end (`https://suphanut.pages.dev`) in the sitemap, in the canonical link, and in `og:url`, because Next.js writes the canonical link of `/` that way. In the local build, `robots.txt` disallows every path and the sitemap is empty. The addresses come from `site` in [`lib/share.json`](lib/share.json).
 
 ### Update the link-preview image
 
@@ -173,7 +187,7 @@ npm run build:public
 
 ### Release new CV and resume PDFs
 
-To publish new PDFs, use `npm run release:cv` instead of the manual steps. It releases only the files whose sha256 QA approved, and it checks the live site after the deploy. See [docs/release-cv.md](docs/release-cv.md).
+To publish new PDFs, use `npm run release:cv` to check the files, then swap the PDFs into the `out-public/` folder that is live and deploy that folder. `release:cv` checks that each file has the sha256 that QA approved, and checks the live site after the deploy. See [docs/release-cv.md](docs/release-cv.md).
 
 ## Project Structure
 
@@ -203,7 +217,7 @@ Start the matching preview server before you run a check that takes a URL.
 | `npm run lint` | ESLint |
 | `npm run build` | TypeScript, and the content guard: the row count of every section and the shape of every project story |
 | `npm run check:routes -- [<base>] [--public]` | Local: `/`, `/a`, `/b`, `/c`, `/d`, and `/f` answer 200, and an unknown path answers 404. With `--public`: `/` answers 200, `/a` `/b` `/c` answer 404, `/d` and `/f` redirect to `/`, and the page has a title, a description, and no `noindex`. |
-| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. Design F is checked at `/f`, or at `/` with `--public`: its sections and counts, the Playground view, the downloads, on the public page no "Prototype" in the title or the description, no "Prototype F2" label in the text, and no grade badges, also in the case-study dialogs, and the link preview: Open Graph and `twitter:card summary_large_image` tags with absolute URLs, and the image served as a 1200×630 PNG without metadata. Design F also gets these checks: one `h1` on the page, the canonical link, `og:image` with `?v=` equal to the first 8 hex characters of the served image's sha256, `aria-valuetext` with a unit on both Playground sliders, no accessible name with a space before ":", no Content Security Policy violation on the page or in its dialogs, and **Back to top** hidden at the top of each view and shown after one screen of scrolling. With `--public`, it also checks `robots.txt`, `sitemap.xml`, and the headers from `_headers`: the CSP with script hashes, `X-Frame-Options`, `Permissions-Policy`, and the one-year cache of `/_next/static/` files. With `--pack` (local build only), every line on design D must match the content pack word for word. |
+| `npm run check:pages -- [<base>] [--public] [--pack <content-pack.md>]` | Sections and counts, project stories, lazy images, no grade badges on design D, the CV and resume download buttons and their PDFs, reduced motion, image captions, and no horizontal scroll at 375 px and 1440 px. Design F is checked at `/f`, or at `/` with `--public`: its sections and counts, the Playground view, the downloads, on the public page no "Prototype" in the title or the description, no "Prototype F2" label in the text, and no grade badges, also in the case-study dialogs, and the link preview: Open Graph and `twitter:card summary_large_image` tags with absolute URLs, and the image served as a 1200×630 PNG without metadata. Design F also gets these checks: one `h1` on the page, the canonical link, `og:image` with `?v=` equal to the first 8 hex characters of the served image's sha256, `aria-valuetext` with a unit on both Playground sliders, no accessible name with a space before ":", no Content Security Policy violation on the page or in its dialogs, and **Back to top** hidden at the top of each view and shown after one screen of scrolling. With `--public`, it also checks `robots.txt`, `sitemap.xml`, and the headers from `_headers`: the CSP with script hashes, `X-Frame-Options`, `Permissions-Policy`, and the one-year cache of `/_next/static/` files. The Round A checks (`F-roundA`): each of the nine cards shows a short title of at most 26 characters, no title is cut at 1440 px or 390 px, and each dialog shows the full title; the seven demo screens have seven different alt texts that end with "Sample data."; the four automation stories each have a different tag, the same on the card and in the dialog, and none is "n8n"; Numbers has no "12/12"; Contact has no experience rows, one LinkedIn link, four open-source repository links, and the download labels from `lib/downloads.json`; the end of the Playground links Home, Contact, and the CV, and its Contact link opens the landing page at Contact; and the logo's accessible name starts with its visible text. With `--pack` (local build only), every line on design D must match the content pack word for word. |
 | `npm run check:leaks -- <n8n-inventory.md> [out] [--images <README.md>]` | Text that must never ship: home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and the words in your private rules file. With `--images`, every image must be a demo drawing, an image named in the generated-images README, the site icon, or the link-preview image: a 1200×630 PNG without metadata whose structure is valid, with the signature, `IHDR` first, a correct CRC on every chunk, the `IDAT` chunks in one run, and nothing after `IEND` ([`scripts/png.mjs`](scripts/png.mjs)). |
 | `npm run screenshots -- <base> <out-dir> [/a,/b,/c,/d]` | Takes full-page PNGs at 1440 px and 375 px. |
 | `npm run test:scripts` | Unit tests of the release script, against temporary files and a local server, and of the `/f` Playground demo logic |
@@ -218,17 +232,47 @@ Some checks read files that are not in this repo, because those files hold priva
 
 ## Deployment
 
-To deploy, set `CLOUDFLARE_API_TOKEN` in your shell or secret store, never in a file. Then run the deploy from outside the repo folder, so Wrangler does not read `wrangler.jsonc` (a Workers config):
-
-```bash
-(cd "${TMPDIR:-/tmp}" && npx --prefix <path-to-repo> wrangler pages deploy <path-to-repo>/out-public \
-	--project-name suphanut --branch main --commit-dirty=true)
-npm run check:routes -- https://suphanut.pages.dev --public
-```
-
-`npm run release:cv` builds, deploys, and checks in one command when the PDFs change. See [docs/release-cv.md](docs/release-cv.md).
+To deploy, set `CLOUDFLARE_API_TOKEN` in your shell or secret store, never in a file. Run the deploy from outside the repo folder, so Wrangler does not read `wrangler.jsonc` (a Workers config). Deploy only the `out-public/` folder that QA checked, with the steps in [Deploy the build that QA checked](#deploy-the-build-that-qa-checked). When only the PDFs change, follow [docs/release-cv.md](docs/release-cv.md).
 
 The site is a Cloudflare Pages project named `suphanut`. [ADR 0002](docs/adr/0002-public-site-on-cloudflare-pages.md) records why.
+
+### Deploy the build that QA checked
+
+Deploy the `out-public/` folder that QA checked. Do not build again before the deploy (decision `portfolio-em-deploy-qa-artifact`).
+
+Next.js makes a new random build ID for every build. The build ID is in the inline scripts of the page, and `_headers` lists the sha256 of each inline script. So two builds of the same commit and the same content give a different `index.html` and a different Content Security Policy. A new build is a build that QA did not check.
+
+1. Keep the folder that QA checked, for example in the worktree where it was built. Do not run a build or `release:cv` in that worktree, because both write `out-public/` again.
+2. Just before the deploy, compare the sha256 of `out-public/index.html` and `out-public/_headers` with the values in the QA report:
+
+	```bash
+	shasum -a 256 <checked-folder>/index.html <checked-folder>/_headers
+	```
+
+	When a value is different, stop.
+3. Check that the code on `main` is the code QA checked. Only the README and `docs/` may differ, because they are not in the build:
+
+	```bash
+	git diff --name-only <checked-commit> origin/main
+	```
+
+	When another file is in the list, stop. The folder does not show that change.
+4. Deploy the folder from outside the repo folder. Give the commit that QA checked:
+
+	```bash
+	(cd "${TMPDIR:-/tmp}" && npx --prefix <path-to-repo> wrangler pages deploy <checked-folder> \
+		--project-name suphanut --branch main --commit-dirty=true --commit-hash <checked-commit>)
+	```
+
+5. Check the live site. The sha256 of the home page is the value from step 2, and the `Content-Security-Policy` header is the same as the line in `_headers`:
+
+	```bash
+	curl -s https://suphanut.pages.dev/ | shasum -a 256
+	curl -sI https://suphanut.pages.dev/ | grep -i content-security-policy
+	npm run check:routes -- https://suphanut.pages.dev --public
+	```
+
+6. Write down the new deployment ID and the one before it, which is the rollback target (`wrangler pages deployment list`, as in [Roll back to an earlier deployment](#roll-back-to-an-earlier-deployment)). Keep the folder: the next PDF release starts from it.
 
 ### Roll back to an earlier deployment
 
@@ -289,7 +333,7 @@ The live site is static files and has no logging, metrics, or health endpoint. A
 - `npm run check:leaks` scans the build for home-directory paths, private IP addresses, Thai mobile numbers, evidence codes, n8n workflow IDs, and your private word list.
 - `next.config.ts` turns off production browser source maps and the `X-Powered-By` header.
 - The prototype build tells search engines not to index the pages, in each page and in `robots.txt`. Only the public build allows indexing.
-- The public build sends a Content Security Policy with the hashes of its inline scripts, forbids framing, and turns off browser features the site does not use (see [Build the public site](#build-the-public-site)). Check them on the live site after a deploy, because the local preview of `out/` has no headers.
+- The public build sends a Content Security Policy with the hashes of its inline scripts, forbids framing, and turns off browser features the site does not use (see [Build the public site](#build-the-public-site)). Before a deploy, look at the headers with `npm run preview:public` and `curl -sI http://localhost:8788/`. The preview of `out/` with `npm run preview` has no headers. After a deploy, check them again on the live site.
 - The public build deploys only the images that the page shows, so older drawings in `public/d/` and `public/demo/` are not on the live site.
 
 ## Troubleshooting
@@ -304,6 +348,8 @@ The live site is static files and has no logging, metrics, or health endpoint. A
 | A build error that names a project slug and a story step | Fix that row in the database so the story has the shape in [docs/content-model.md](docs/content-model.md). |
 | `/f: image stem "…" is not [a-z0-9-]+` | A `slug` or `demo_prefix` in the database has a character other than lowercase letters, digits, and hyphens. Fix the row (see [docs/content-model.md](docs/content-model.md)). |
 | `_headers: a line is … characters; Cloudflare reads at most 2000` | The Content Security Policy grew past 2,000 characters, usually because the page has more inline scripts. Reduce the inline scripts, or change `scripts/public-output.mjs`. |
+| `build names images that are not in the output: /d/…` | The page or one of its text files names an image that is not in `public/d/` or `public/demo/`. Add the image (see [docs/content-model.md](docs/content-model.md)) or remove the name, then build again. |
+| The sha256 of `out-public/index.html` is different from the QA report after a new build | This is expected: Next.js makes a new build ID for every build. Deploy the folder that QA checked, as in [Deploy the build that QA checked](#deploy-the-build-that-qa-checked). |
 | Wrangler deploys with the wrong config | Run the deploy from outside the repo folder, as in [Deployment](#deployment). |
 
 ## Known Limitations

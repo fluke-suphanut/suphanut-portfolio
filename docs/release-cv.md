@@ -37,7 +37,51 @@ QA writes one JSON file. Pass its path with `--approved <file>` or the `PORTFOLI
 
 When QA approves a new file, QA replaces its entry. A file that is not approved has no entry, so the release stops.
 
+## Release on the live site
+
+Do not let `release:cv` deploy to the live site. Step 4 of the script builds the whole site again, and every build has a new Next.js build ID, so the page and its Content Security Policy would differ from the build that QA checked (see [Deploy the build that QA checked](../README.md#deploy-the-build-that-qa-checked)). Use the script to check the PDFs, then put the PDFs into the folder that is live now and deploy that folder. The new deployment differs from the live one only in the two PDFs.
+
+You need:
+
+- The live folder: the `out-public/` folder of the current production deployment, which QA checked.
+- The PDF folder with the files QA approved, and the approval file.
+
+1. Check the PDFs in a separate worktree at the commit on `main`, not in the worktree that holds the live folder, because the script writes `out-public/` again. The database must have every migration (`npm run db:migrate`).
+
+	```bash
+	npm run release:cv -- <pdf-folder> --approved <approval-file> --no-deploy
+	```
+
+	The script exits with `0` and prints `ok` for every PDF in the source folder, in `public/`, and in `out-public/`. Do not deploy the `out-public/` that this run wrote.
+2. Copy the live folder and put the approved PDFs into the copy:
+
+	```bash
+	cp -R <live-folder> <deploy-folder>
+	cp <pdf-folder>/Suphanut-Meeyindee-CV.pdf <pdf-folder>/Suphanut-Meeyindee-Resume.pdf <deploy-folder>/
+	```
+
+3. Check that only the PDFs differ:
+
+	```bash
+	diff -rq <live-folder> <deploy-folder>
+	shasum -a 256 <deploy-folder>/*.pdf
+	```
+
+	`diff` lists only the two PDF files. Each sha256 is the value in the approval file. When the page count of a PDF changed, its button label in [`lib/downloads.json`](../lib/downloads.json) is wrong: stop, because the label is part of the page and needs a new build and a new QA check.
+4. Deploy `<deploy-folder>` as in step 4 of [Deploy the build that QA checked](../README.md#deploy-the-build-that-qa-checked), with the commit of `main` as `--commit-hash`.
+5. Check the live site:
+
+	```bash
+	npm run release:cv -- --verify-live --approved <approval-file>
+	curl -s https://suphanut.pages.dev/ | shasum -a 256
+	```
+
+	`--verify-live` exits with `0`. The sha256 of the home page is the same as before the release, because only the PDFs changed. When a check fails, roll back to the deployment before this one ([Roll back to an earlier deployment](../README.md#roll-back-to-an-earlier-deployment)) and report it.
+6. Write down the new deployment ID and the rollback target. `<deploy-folder>` is now the live folder. Keep it for the next release.
+
 ## Run it
+
+The full run below also deploys. Use it for a project that is not the live site, such as a test project given with `--project`. For the live site, use [Release on the live site](#release-on-the-live-site).
 
 ```bash
 export DATABASE_URL="postgres://localhost:5432/portfolio"
