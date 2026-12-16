@@ -117,6 +117,7 @@ Set these in your shell or secret store. Never write the values into a file in t
 | `DATABASE_URL` | `npm run build`, `npm run build:public`, `npm run release:cv`, `npm run db:migrate`, `npm run db:seed` | PostgreSQL connection string. The build fails without it. |
 | `PORTFOLIO_PUBLIC` | `lib/content.ts` | `1` makes a public build: it drops rows not approved for publication, lets search engines index the page, sets the page title and description, and hides the grade badges and their legend. `npm run build:public` sets it for you. |
 | `CLOUDFLARE_API_TOKEN` | `npm run release:cv`, `wrangler pages deploy` | Cloudflare credential for the deploy. |
+| `CLOUDFLARE_ACCOUNT_ID` | the rollback API call in [Roll back to an earlier deployment](#roll-back-to-an-earlier-deployment) | The Cloudflare account ID. Only the API way of a rollback needs it. |
 | `PORTFOLIO_APPROVED` | `npm run release:cv` | Default path of the QA approval file, used when `--approved` is not given. |
 
 Other files:
@@ -178,7 +179,7 @@ lib/copy.ts          interface text that is not stored in the database
 supabase/migrations  schema in core PostgreSQL; `npm run db:migrate` applies every file in name order
 supabase/rollback    reverse scripts, one per migration that can be undone; never applied by db:migrate
 supabase/seed.sql    the site content
-public/d/            images of design D
+public/d/            images of design F (f-cover-*, f-card-*, f-screen-*, the profile photo) and of design D
 public/demo/         demo drawings with made-up data, used by designs A to C
 scripts/             public build, CV release, checks, screenshots, image import
 docs/                architecture decision record, content model
@@ -211,12 +212,60 @@ Some checks read files that are not in this repo, because those files hold priva
 To deploy, set `CLOUDFLARE_API_TOKEN` in your shell or secret store, never in a file. Then run the deploy from outside the repo folder, so Wrangler does not read `wrangler.jsonc` (a Workers config):
 
 ```bash
-(cd /tmp && npx --prefix <path-to-repo> wrangler pages deploy <path-to-repo>/out-public \
+(cd "${TMPDIR:-/tmp}" && npx --prefix <path-to-repo> wrangler pages deploy <path-to-repo>/out-public \
 	--project-name suphanut --branch main --commit-dirty=true)
 npm run check:routes -- https://suphanut.pages.dev --public
 ```
 
 `npm run release:cv` builds, deploys, and checks in one command when the PDFs change. See [docs/release-cv.md](docs/release-cv.md).
+
+The site is a Cloudflare Pages project named `suphanut`. [ADR 0002](docs/adr/0002-public-site-on-cloudflare-pages.md) records why.
+
+### Roll back to an earlier deployment
+
+Use this when the live site is broken after a deploy: `check:routes` fails against https://suphanut.pages.dev, or a page, image, or PDF is wrong. A rollback makes an earlier production deployment live again. It does not build anything.
+
+> **Needs the owner's approval.** A rollback changes the live site. Ask before you run it.
+
+> **Not run yet.** No one has tested these steps on this project. The steps follow the Cloudflare docs: [Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/) and the [rollback API](https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/rollback/).
+
+Before you start, know what comes back. The whole site goes back to the target deployment, including the CV and resume PDFs and the link-preview image. The `main` branch on GitHub does not change, so after a rollback the live site and `main` differ until you deploy a fix.
+
+1. Find the target. Run this from outside the repo folder, with `CLOUDFLARE_API_TOKEN` set:
+
+	```bash
+	(cd "${TMPDIR:-/tmp}" && npx --prefix <path-to-repo> wrangler pages deployment list \
+		--project-name suphanut --environment production)
+	```
+	<!-- unverified: needs CLOUDFLARE_API_TOKEN; only `--help` was run -->
+
+	Pick the last production deployment that worked, usually the one before the current one. For example, after deployment `8b9953a2` (the redesign of 2026-12-11), the target is `cad090bd`. The first 8 characters of a deployment ID are also its preview address, so you can look at the target first: https://cad090bd.suphanut.pages.dev. Only production deployments that built and that Cloudflare has not deleted can be targets.
+
+2. Roll back. Use one of the two ways:
+	- In the Cloudflare dashboard: go to **Workers & Pages**, select the `suphanut` project, and go to **Deployments**. In **All deployments**, open the three-dot actions menu of the target, select **Rollback to this deployment**, and confirm.
+	- With the API: you need the full deployment ID (a UUID) from step 1, and a token with the **Pages Write** permission.
+
+		```bash
+		curl -X POST \
+			"https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/suphanut/deployments/<deployment-uuid>/rollback" \
+			-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+		```
+		<!-- unverified: changes production; not run -->
+
+		The response has `"success": true`.
+
+3. Check the live site:
+
+	```bash
+	npm run check:routes -- https://suphanut.pages.dev --public
+	npm run release:cv -- --verify-live --approved <approved.json>
+	```
+
+	`check:routes` passes. `release:cv --verify-live` compares the live PDFs with the approved sha256 values. After a rollback it fails when the target deployment has older PDFs. Report that result with the rollback.
+
+4. Fix forward. Fix the problem on a branch, get it reviewed, and deploy again as in [Deployment](#deployment). To undo the rollback without a fix, roll back to the newer deployment: Cloudflare allows targets newer than the current one.
+
+Write down the target ID, the time, and the output of step 3, and pass them on with the report of the problem.
 
 ## Monitoring & Observability
 
@@ -259,6 +308,7 @@ This is a personal project. Open an issue to report a bug or suggest a change.
 
 - Live site: https://suphanut.pages.dev
 - [ADR 0001: static export](docs/adr/0001-static-export-on-cloudflare-workers-assets.md) (in Thai)
+- [ADR 0002: the public site on Cloudflare Pages](docs/adr/0002-public-site-on-cloudflare-pages.md) (in Thai)
 - [Content model](docs/content-model.md): the tables and the rules for each row
 - [Release the CV and resume PDFs](docs/release-cv.md)
 
