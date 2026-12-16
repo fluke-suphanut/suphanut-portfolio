@@ -19,7 +19,7 @@ The build fails when the content has the wrong shape:
 | `disclosure` | `cv`, `new_pending`, `new_approved` | `cv`: the line is already in the CV. `new_pending`: the line is not approved for publication yet. `new_approved`: the line is new and approved. The public build (`PORTFOLIO_PUBLIC=1`) drops `new_pending` rows and hides the n8n section when no story is left. |
 | `project_bullets.group_title` | text or null | Bullets with the same title form one feature with its own heading. |
 | `projects.summary_grade` | grade or null | Set it when the summary line states a number, so the line gets a badge. |
-| `projects.demo_prefix`, `demo_product` | text or null | The demo drawing set in `public/demo/` and the made-up product name shown with it (designs A to C). Design F uses `demo_prefix` as the name of the demo screen in the case-study dialog, `public/d/f-screen-<demo_prefix>-{720,1440}.webp`. A project without a `demo_prefix` has no demo screen in the dialog. Use lowercase letters, digits, and hyphens only. |
+| `projects.demo_prefix`, `demo_product` | text or null | The demo drawing set in `public/demo/` and the made-up product name shown with it (designs A to C). Design F uses `demo_prefix` as the name of the demo screen in the case-study dialog, `public/d/f-screen-<demo_prefix>-{720,1440}.webp`. A project without a `demo_prefix` has no demo screen in the dialog. Use lowercase letters, digits, and hyphens only: design F fails the build with `/f: image stem "…" is not [a-z0-9-]+` for any other character, in `demo_prefix` or in `slug`. |
 
 ## Project stories
 
@@ -60,5 +60,6 @@ To add or change an image:
 4. Copy both files into `public/d/`. `npm run media:import-d` does not copy design F images.
 5. Run `npm run build`. When a file is missing, the build stops with `/f: missing public/d/<name>-<width>.webp`. Add the missing file and build again.
 6. Run `npm run check:leaks` with `--images` as in step 3, and look at the card and the dialog in `npm run preview`.
+7. Run `npm run build:public`, then the same check on the output that is deployed: `npm run check:leaks -- <n8n-inventory.md> out-public --images <README.md>`. The public build deploys only the images that the page names, so also check that the new files are in `out-public/d/`.
 
 When you rename a `slug` or a `demo_prefix`, rename the image files to match in the same change.
