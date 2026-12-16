@@ -19,7 +19,7 @@ The build fails when the content has the wrong shape:
 | `disclosure` | `cv`, `new_pending`, `new_approved` | `cv`: the line is already in the CV. `new_pending`: the line is not approved for publication yet. `new_approved`: the line is new and approved. The public build (`PORTFOLIO_PUBLIC=1`) drops `new_pending` rows and hides the n8n section when no story is left. |
 | `project_bullets.group_title` | text or null | Bullets with the same title form one feature with its own heading. |
 | `projects.summary_grade` | grade or null | Set it when the summary line states a number, so the line gets a badge. |
-| `projects.demo_prefix`, `demo_product` | text or null | The demo drawing set in `public/demo/` and the made-up product name shown with it (designs A to C). |
+| `projects.demo_prefix`, `demo_product` | text or null | The demo drawing set in `public/demo/` and the made-up product name shown with it (designs A to C). Design F uses `demo_prefix` as the name of the demo screen in the case-study dialog, `public/d/f-screen-<demo_prefix>-{720,1440}.webp`. A project without a `demo_prefix` has no demo screen in the dialog. Use lowercase letters, digits, and hyphens only: design F fails the build with `/f: image stem "…" is not [a-z0-9-]+` for any other character, in `demo_prefix` or in `slug`. |
 
 ## Project stories
 
@@ -37,5 +37,29 @@ The build fails when the content has the wrong shape:
 ## Images
 
 - `public/demo/*.webp` are demo drawings with made-up data, at 720 px and 1440 px wide, with metadata removed. Every one is shown with the caption "Illustration · sample data". `npm run media:import -- <media-dir>` makes them again from the source drawings. When the source files use other names, map them in `scripts/demo-media.local.json` (git ignores it): `{ "<site prefix>": "<source prefix>" }`.
-- `public/d/` holds the images of design D: the profile photo with the background removed, and generated illustrations. `npm run media:import-d -- <assets-dir>` copies a fixed list. It fails when a file is not named in the generated-images README of that folder.
+- `public/d/` holds the images of design F (names that start with `f-`, see [Add or change a design F image](#add-or-change-a-design-f-image)) and of design D. Both designs use the profile photo with the background removed. `npm run media:import-d -- <assets-dir>` copies the fixed list of design D images. It fails when a file is not named in the generated-images README of that folder. It does not copy the design F images.
 - The site icon (`app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`) is shared by every page. Next.js adds the `<link rel="icon">` and `apple-touch-icon` tags. Next.js rejects an ICO whose PNG frames have no alpha channel, so keep the frames in RGBA.
+
+### Add or change a design F image
+
+Design F looks up each project image by a fixed name in `public/d/` ([`app/f/parts.tsx`](../app/f/parts.tsx), function `art`). Every image has two files of the same drawing, 720 px and 1440 px wide. The browser picks one of them. When a file is missing, the build fails.
+
+| Image | Where it shows | File names |
+|---|---|---|
+| Cover | the card and the top of the case-study dialog of a featured project (`kind = 'featured'`) | `f-cover-<slug>-720.webp`, `f-cover-<slug>-1440.webp` |
+| Card drawing | the card of a smaller project (`kind = 'card'`) | `f-card-<slug>-720.webp`, `f-card-<slug>-1440.webp` |
+| Demo screen | the case-study dialog of a project with a `demo_prefix` | `f-screen-<demo_prefix>-720.webp`, `f-screen-<demo_prefix>-1440.webp` |
+
+`<slug>` is `projects.slug` and `<demo_prefix>` is `projects.demo_prefix` of the project.
+
+To add or change an image:
+
+1. Find the file names in the table, from the project's `kind`, `slug`, and `demo_prefix`.
+2. Make the image as WebP at 720 px and at 1440 px wide, with the metadata removed. Show only made-up data.
+3. List both files in the generated-images README, with their source and how you made them. `npm run check:leaks -- <n8n-inventory.md> out --images <README.md>` fails on an image file that the README does not name.
+4. Copy both files into `public/d/`. `npm run media:import-d` does not copy design F images.
+5. Run `npm run build`. When a file is missing, the build stops with `/f: missing public/d/<name>-<width>.webp`. Add the missing file and build again.
+6. Run `npm run check:leaks` with `--images` as in step 3, and look at the card and the dialog in `npm run preview`.
+7. Run `npm run build:public`, then the same check on the output that is deployed: `npm run check:leaks -- <n8n-inventory.md> out-public --images <README.md>`. The public build deploys only the images that the page names, so also check that the new files are in `out-public/d/`.
+
+When you rename a `slug` or a `demo_prefix`, rename the image files to match in the same change.

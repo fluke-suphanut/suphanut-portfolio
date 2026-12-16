@@ -1,16 +1,19 @@
 ---
-Status: proposed
-Date: 2026-11-24
-Decided by: solution-architect (NTN-2) จาก PRD `portfolio-landing`; รอเจ้าของงานรับ
+Status: accepted
+Date: 2026-11-27
+Decided by: solution-architect เสนอ 2026-11-24 (NTN-2, PRD `portfolio-landing`); เจ้าของงานรับ 2026-11-27 (decision `adr-0001-accept`, ช่อง Product & Engineering seq 1105, 1113)
+Superseded in part by: [ADR 0002](0002-public-site-on-cloudflare-pages.md) เฉพาะที่เสิร์ฟเว็บสาธารณะในข้อ 2
 ---
+
+> แก้ล่าสุด 2026-12-16 ให้ตรงกับโค้ดที่ `ce7ed07` (รอบ polish): เว็บสาธารณะอยู่บน Cloudflare Pages (ADR 0002) และหน้า `/` คือแบบ F ส่วนที่ตัดสินเรื่อง static export, schema และที่อยู่ repo ยังเหมือนเดิม
 
 # Static export ตอน build, Cloudflare Workers Static Assets, schema SQL กลางสำหรับ Postgres/Supabase
 
-เว็บ portfolio มีเนื้อหาที่เปลี่ยนไม่บ่อย และเจ้าของงานแก้เนื้อหาผ่าน DB เราจึงอ่าน DB **ตอน `next build` เท่านั้น** แล้ว export เป็น HTML ทั้งหมด (`output: 'export'`) และให้ Cloudflare เสิร์ฟเป็น static assets ของ Worker ที่ไม่มีโค้ดฝั่ง server ข้อดีคือไม่มี DB credential และไม่มี DB connection บน Cloudflare ตอน request ส่วน schema ใช้แค่ core PostgreSQL จึงรันได้ทั้งบนเครื่องและบน Supabase
+เว็บ portfolio มีเนื้อหาที่เปลี่ยนไม่บ่อย และเจ้าของงานแก้เนื้อหาผ่าน DB เราจึงอ่าน DB **ตอน `next build` เท่านั้น** แล้ว export เป็น HTML ทั้งหมด (`output: 'export'`) และให้ Cloudflare เสิร์ฟเป็นไฟล์ static ที่ไม่มีโค้ดฝั่ง server (ADR นี้เลือก Workers Static Assets ตอนนี้เว็บสาธารณะอยู่บน Cloudflare Pages ดู ADR 0002) ข้อดีคือไม่มี DB credential และไม่มี DB connection บน Cloudflare ตอน request ส่วน schema ใช้แค่ core PostgreSQL จึงรันได้ทั้งบนเครื่องและบน Supabase
 
 ## 1. Render: static ตอน build
 
-**ตัดสิน:** ทุก route (`/`, `/a`, `/b`, `/c`) เป็น static อ่าน DB ผ่าน module เดียว (`lib/content.ts`, ใช้ `DATABASE_URL`) ตอน build แล้วไม่อ่าน DB อีก
+**ตัดสิน:** ทุก route เป็น static (ตอนตัดสินมี `/`, `/a`, `/b`, `/c` ตอนนี้มี `/d` และ `/f` เพิ่ม) อ่าน DB ผ่าน module เดียว (`lib/content.ts`, ใช้ `DATABASE_URL`) ตอน build แล้วไม่อ่าน DB อีก
 
 | ตัวเลือก | ไม่มี DB/secret บน Cloudflare | เนื้อหาใหม่โดยไม่ต้อง build | ผ่าน AC5 ได้ง่าย | ตรง AC7 ("build ใหม่ แล้วเห็นข้อมูลใหม่") |
 |---|---|---|---|---|
@@ -24,6 +27,8 @@ Decided by: solution-architect (NTN-2) จาก PRD `portfolio-landing`; รอ
 ## 2. Adapter และคำสั่ง preview (AC8)
 
 **ตัดสิน:** ใช้ Next.js `output: 'export'` + **Cloudflare Workers Static Assets** (`wrangler.jsonc` มีแค่ `assets` และไม่มี `main`) จึงไม่ต้องใช้ adapter ตอน runtime
+
+> **ส่วนที่ถูกแทน:** เว็บสาธารณะย้ายไป Cloudflare Pages ตั้งแต่ 2026-11-26 ([ADR 0002](0002-public-site-on-cloudflare-pages.md)) `wrangler.jsonc` และ `wrangler.public.jsonc` ยังใช้อยู่ แต่สำหรับ preview บนเครื่องเท่านั้น ส่วนการเลือก static export และการไม่ใช้ adapter ยังเหมือนเดิม
 
 | ตัวเลือก | ไม่มีโค้ด server บน Cloudflare | รองรับ route handler/ISR | ยังดูแลอยู่ |
 |---|---|---|---|
@@ -52,6 +57,25 @@ npx wrangler dev --port 8787                              # serves ./out like Cl
 for p in / /a /b /c; do curl -s -o /dev/null -w "%{http_code} $p\n" http://localhost:8787$p; done
 ```
 ผลที่คาด: `200` ทั้ง 4 route ตรวจแล้วกับ `out/` จำลอง (`index/a/b/c/404.html`) บน wrangler 4.167.0: `/`, `/a`, `/b`, `/c` ได้ 200 และ route ที่ไม่มีได้ 404 ✅ (รันบนเครื่อง 2026-11-24, ยังไม่ได้ลองกับ build จริงของ app)
+
+### 2.1 Public build: `build:public`
+
+เพิ่ม 2026-11-26 ตอนที่ PM ตัดสินให้เปิดสาธารณะเฉพาะแบบ D และแก้ 2026-12-11 ตอนที่เจ้าของงานเลือกแบบ F เป็นหน้า `/` (decision `f2-public-root`) ใช้หลักเดียวกับ build หลัก คือ static export ที่อ่าน DB ตอน build และไม่มีโค้ดฝั่ง server ต่างกันที่ route, ข้อมูล, รูป และ headers ที่ออก (อ่านจาก `scripts/build-public.mjs`, `scripts/public-output.mjs`, `app/robots.ts`, `app/sitemap.ts`, `wrangler.public.jsonc`, `lib/content.ts` ที่ `ce7ed07`):
+
+| | build หลัก (prototype) | public build |
+|---|---|---|
+| คำสั่ง | `npm run build` → `npm run preview` (:8787) | `npm run build:public` → `npm run preview:public` (:8788) |
+| Output | `out/` | `out-public/` (ทั้งคู่อยู่ใน `.gitignore`) |
+| Wrangler config (preview บนเครื่อง) | `wrangler.jsonc` | `wrangler.public.jsonc`: assets = `./out-public` |
+| ที่ deploy | ไม่ deploy | Cloudflare Pages project `suphanut` (ADR 0002) |
+| Route | `/` (ตัวเลือกแบบ), `/a`, `/b`, `/c`, `/d`, `/f` | `/` = แบบ F; `/a` `/b` `/c` ไม่ถูก build จึงได้ 404; `/d` และ `/f` → `/` 301 ผ่าน `_redirects` |
+| ข้อมูล | ทุกแถว | `PORTFOLIO_PUBLIC=1` ตัดแถว `disclosure = 'new_pending'`, เปิดให้ search engine index, ซ่อนลิงก์กลับไปหน้าตัวเลือก และไม่แสดง badge ของเกรด |
+| ไฟล์ดาวน์โหลด | — | ต้องมี PDF ทุกไฟล์ใน `lib/downloads.json` อยู่ใน `public/` แล้ว ถ้าไม่มี build จะหยุด (`npm run media:import-cv -- <cv-dir>`) |
+| รูปใน `d/`, `demo/` | ทุกไฟล์ | เฉพาะไฟล์ที่ HTML, JS, CSS หรือข้อมูลของ build อ้างถึง ที่เหลือถูกลบหลัง build (`scripts/public-output.mjs`, เพิ่ม 2026-12-16) |
+| Headers | ไม่มี (`out/` ไม่มี `_headers`) | `_headers` ที่สร้างตอน build: `/_next/static/*` cache 1 ปีแบบ immutable, CSP ที่ใส่ sha256 ของ inline script ของ build นั้น, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, Permissions-Policy (เพิ่ม 2026-12-16) |
+| `robots.txt`, `sitemap.xml` | robots ห้าม index ทุก path, sitemap ว่าง | robots อนุญาตทุก path และชี้ไป sitemap ซึ่งมี `/` (`app/robots.ts`, `app/sitemap.ts`) |
+
+วิธีทำงาน: script คัดลอก `app`, `components`, `lib`, `public` และ config ไปที่ `.public-build/` ลบ `/a`, `/b`, `/c`, `/d` และหน้าตัวเลือก ย้าย `app/f` ไปเป็น `app/_f` แล้วเขียน `app/page.tsx` ให้ใช้หน้า F เป็น `/` จากนั้น `next build` ในโฟลเดอร์นั้น จึงไม่แตะ source และ `out/` ถ้า `next.config.ts` เปลี่ยนโครง script จะหยุดและบอกให้แก้ script ก่อน
 
 ## 3. Schema SQL ของเนื้อหา
 
@@ -192,14 +216,16 @@ commit;
 
 ## 4. ที่อยู่ repo
 
-**ตัดสิน:** `~/suphanut-portfolio` (ตอนนี้ยังไม่มีโฟลเดอร์นี้ ✅ `ls` 2026-11-24)
-- Fullstack Engineer เป็นคนสร้างด้วย `create-next-app` แล้วค่อย `git init` เพื่อให้ create-next-app เจอโฟลเดอร์ว่าง ห้ามสร้าง remote และห้าม push จนกว่าเจ้าของงานอนุมัติ
-- เมื่อสร้าง repo แล้ว ให้คัดลอก ADR นี้ไปไว้ที่ `docs/adr/0001-static-export-on-cloudflare-workers-assets.md`
+**ตัดสิน:** `~/suphanut-portfolio` มี remote ที่ GitHub `fluke-suphanut/suphanut-portfolio` ✅ (`git remote -v` 2026-11-27)
+- commit และ push หลังเจ้าของงานอนุมัติ และ deploy เฉพาะ commit ที่ QA ผ่าน
+- ADR อยู่ที่ `docs/adr/` ของ repo นี้เท่านั้น
+- schema ปัจจุบันคือ migration ทุกไฟล์ใน `supabase/migrations/` เรียงตามชื่อ (`npm run db:migrate`) SQL ในข้อ 3 เป็นเพียงฉบับแรก ความหมายของแต่ละคอลัมน์อยู่ใน [docs/content-model.md](../content-model.md)
 
 ## Consequences
 
 - **แก้เนื้อหาแล้วต้อง build ใหม่**: ถ้าเจ้าของงานแก้ใน DB จะเห็นผลหลัง build และ deploy รอบถัดไปเท่านั้น ถ้าต้องการให้อัปเดตเองภายหลัง ให้ใช้ deploy hook ที่ทำงานเมื่อ DB เปลี่ยน ซึ่งเป็นงานรอบหน้า
-- **ตอน deploy จริง**: เครื่องที่รัน build ต้องเข้าถึง DB ได้ ถ้าใช้ Cloudflare Workers Builds ตัว build จะเข้าถึง Postgres บนเครื่องไม่ได้ จึงต้องย้ายไป Supabase ก่อน หรือ build บนเครื่องแล้ว `wrangler deploy` ไฟล์ใน `out/` Supabase บังคับใช้ SSL ให้ใส่ `sslmode` ใน `DATABASE_URL` และ engineer ตรวจตอนต่อครั้งแรก secret อ้างด้วยชื่อ env (`DATABASE_URL`, `CLOUDFLARE_API_TOKEN`) เท่านั้น
+- **ตอน deploy จริง**: เครื่องที่รัน build ต้องเข้าถึง DB ได้ ถ้าใช้ Cloudflare Workers Builds ตัว build จะเข้าถึง Postgres บนเครื่องไม่ได้ จึงต้องย้ายไป Supabase ก่อน หรือ build บนเครื่องแล้ว deploy ไฟล์ใน `out-public/` (ตอนนี้ใช้ `wrangler pages deploy` ตาม ADR 0002) Supabase บังคับใช้ SSL ให้ใส่ `sslmode` ใน `DATABASE_URL` และ engineer ตรวจตอนต่อครั้งแรก secret อ้างด้วยชื่อ env (`DATABASE_URL`, `CLOUDFLARE_API_TOKEN`) เท่านั้น
 - **ตัดออกไปแล้ว**: route handler, middleware, server actions, ISR และ `next/image` optimizer ถ้าต้องการสิ่งเหล่านี้ภายหลังต้องเปลี่ยนไปใช้ `@opennextjs/cloudflare` และเขียน ADR ใหม่ที่ supersede ฉบับนี้ ส่วน schema และ `lib/content.ts` ใช้ต่อได้
-- **AC3 ตรวจง่ายขึ้น**: ผล build มีแค่ `out/` ให้ grep และไม่มี bundle ของฝั่ง server แต่ต้องไม่ render คอลัมน์ `source`
+- **AC3 ตรวจง่ายขึ้น**: ผล build เป็นไฟล์ static ล้วน (`out/` ของ build หลัก และ `out-public/` ของ public build) ให้ grep ได้ และไม่มี bundle ของฝั่ง server แต่ต้องไม่ render คอลัมน์ `source`
 - **Three.js/GSAP/Motion** ทำงานฝั่ง client จึงใช้กับ static export ได้ ไม่มีผลต่อการตัดสินใจนี้
+- **มี 2 output ที่ต้องตรวจก่อนปล่อย**: AC3 (grep หาข้อมูลรั่ว) ต้องรันกับ `out-public/` ซึ่งเป็นตัวที่ขึ้นสาธารณะ ไม่ใช่แค่ `out/`
