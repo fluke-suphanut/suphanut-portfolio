@@ -39,7 +39,7 @@ export const VARIANTS = [
 export const D_LABELS = {
   about: "About",
   numbers: "By the numbers",
-  basedIn: "Based in Nakhon Pathom",
+  basedIn: "Based in Nakhon Pathom · open to roles in Bangkok",
   circle: "AI Engineer · GPU platform · human review ·",
   // from the content-pack heading "### 1. Document archive AI … (FLAGSHIP)"; design/d-editorial.md section 12 (awaiting PM)
   flagship: "Flagship",
@@ -51,6 +51,15 @@ export const D_LABELS = {
 // F · Playground labels that are not DB rows. Wording is prototype F2's, approved by the owner on 2026-12-11
 // (decision proto-e-ui-copy); the prototype lives in Shared/portfolio-site/prototype-f2-playground-2026-12-11.
 // D_LABELS, AUTOMATION_LEAD, GRADE_TEXT, CAPTION, DOWNLOADS and SECTIONS supply the rest.
+// Contact "Open source" (content-pack, A-05): repo name and the repo's own GitHub description. Only repos that
+// passed the public-repo gate (decision round-a-repo-gate, QA 2026-12-16) are listed.
+export const OPEN_SOURCE = [
+  { repo: "mcp-csv-agent", about: "MCP server that lets an AI client list, summarise, read and filter CSV files in a local data folder." },
+  { repo: "chat-citation-check", about: "Python library that removes LLM citations not backed by the pages and lines your tools actually returned." },
+  { repo: "n8n-llm-canary", about: "n8n workflows for an LLM canary that checks real token output and an SLO check for batch deadlines, with a mock API." },
+  { repo: "support-ticket-triage-agent", about: "FastAPI agent that triages support messages, calls two tools, and auto-responds, routes or escalates each ticket." },
+] as const;
+
 export const F_LABELS = {
   name: "Prototype F2",
   description:
@@ -67,7 +76,7 @@ export const F_LABELS = {
     numbers: "Numbers",
     contact: "Contact",
     playground: "Playground",
-    landing: "← Landing",
+    landing: "← Home",
   },
   hero: {
     portrait: (name: string) => `Portrait of ${name}`,
@@ -81,8 +90,14 @@ export const F_LABELS = {
     viewAll: "View all",
   },
   automation: {
-    eyebrow: "Automation",
-    kicker: "n8n",
+    // the tag on each card and its dialog, by automation slug (content-pack "UI copy (Round A)", A-09); a slug
+    // missing here fails the build
+    tags: {
+      "monitoring-workflows": "Monitoring",
+      "nightly-asr-recovery": "Recovery",
+      "human-approved-sync": "Human-approved sync",
+      "choosing-not-to-use-n8n": "Design decision",
+    } as Record<string, string>,
     readStory: "Read the story",
     prev: "Previous workflows",
     next: "Next workflows",
@@ -90,8 +105,8 @@ export const F_LABELS = {
   contact: {
     email: "Email",
     github: "GitHub",
-    rows: "Experience and education",
-    education: "Education",
+    linkedin: "LinkedIn",
+    openSource: "Open source",
     copyEmail: "Copy email",
     copied: "Email copied",
   },
@@ -99,12 +114,21 @@ export const F_LABELS = {
   dialog: {
     close: "Close",
     steps: { problem: "Problem", approach: "Approach", result: "Result", impact: "Impact" },
-    featuredDemo: "Demo screen for this project",
-    cardDemo: (title: string) => `Demo screen of ${title}`,
+    // alt text of each made-up demo screen, by demo prefix (content-pack "UI copy (Round A)", A-12); the visible
+    // caption is the same sentence without SAMPLE_DATA (L-02). A prefix missing here fails the build.
+    demoAlt: {
+      ecm: "Sample DocVault search screen: a search for one customer lists matching documents, and the OCR page preview highlights the matched words. Sample data.",
+      "call-scoring": "Sample CallScore review screen: a call's audio player, its ASR transcript and an LLM score by four criteria, waiting for a reviewer to confirm. Sample data.",
+      ocr: "Sample FormLens review screen: the scanned form beside the extracted fields, with one name field flagged for a person to check. Sample data.",
+      "data-chatbot": "Sample DataAsk screen: a data question in Thai, the route it takes through a LangGraph router and database tools, and the answer panel. Sample data.",
+      "number-extraction": "Sample NumberSift QC screen: phone numbers found in collection notes, each waiting for a person to approve or reject, in dry-run mode. Sample data.",
+      "agent-dispatch": "Sample TaskRelay chat: a request waits for the owner's approval before the agent starts work. Sample data.",
+      "auto-assign": "Sample CaseRouter screen: a monthly round of tasks, with each task checked against four assignment rules before planning. Sample data.",
+    } as Record<string, string>,
   },
   playground: {
     title: "Playground",
-    lead: "Four small demos of how my systems decide. They run in your browser on sample data; the line under each demo is the real result.",
+    lead: "Four small demos of how my systems decide. They run in your browser on sample data; the line under each demo shows what the real system does.",
     real: "What's real",
     search: {
       title: "Search: which tier wins?",

@@ -25,6 +25,37 @@ function art(stem: string): Art {
 const coverOf = (p: Project) => art(`f-cover-${p.slug}`);
 const cardArtOf = (p: Project) => (p.kind === "featured" ? coverOf(p) : art(`f-card-${p.slug}`));
 const screenOf = (p: Project) => (p.demoPrefix ? art(`f-screen-${p.demoPrefix}`) : null);
+
+// A demo screen's alt text, by demo prefix; the caption under it repeats the sentence without "Sample data."
+// for sighted readers and hides it from screen readers, which already have the alt. Unknown prefix: no build.
+const SAMPLE_DATA = " Sample data.";
+function demoText(p: Project): { alt: string; caption: string } {
+  const alt = p.demoPrefix ? L.dialog.demoAlt[p.demoPrefix] : undefined;
+  if (!alt?.endsWith(SAMPLE_DATA)) throw new Error(`/f: no alt text ending in "${SAMPLE_DATA.trim()}" for demo prefix ${p.demoPrefix} (lib/copy.ts demoAlt)`);
+  return { alt, caption: alt.slice(0, -SAMPLE_DATA.length) };
+}
+
+function DemoFigure({ project }: { project: Project }) {
+  const screen = screenOf(project);
+  if (!screen) return null;
+  const { alt, caption } = demoText(project);
+  return (
+    <figure className="case-fig">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img {...screen} sizes={DIALOG_SIZES} alt={alt} loading="lazy" width={720} height={450} />
+      <figcaption>
+        <span aria-hidden="true">{caption}</span> {CAPTION}
+      </figcaption>
+    </figure>
+  );
+}
+
+// The tag of an automation story (card kicker and dialog tag), by slug. Unknown slug: no build.
+function autoTag(a: Automation): string {
+  const tag = L.automation.tags[a.slug];
+  if (!tag) throw new Error(`/f: automation ${a.slug} has no tag in lib/copy.ts (automation.tags)`);
+  return tag;
+}
 const CARD_SIZES = "238px";
 // the dialog body: 784 px from 912 px wide; below that the dialog's side margins and padding (48 px, 20 px on phones)
 const DIALOG_SIZES = "(max-width: 679px) calc(100vw - 72px), (max-width: 911px) calc(100vw - 128px), 784px";
@@ -164,7 +195,7 @@ export function WorkCard({ project, openKey }: { project: Project; openKey: Case
       <div className="txt">
         <h3 title={project.title}>
           <button type="button" data-open={openKey} aria-haspopup="dialog">
-            {project.title}
+            {project.shortTitle}
           </button>
         </h3>
         <p className="detail">{lead?.body}</p>
@@ -201,7 +232,7 @@ export function AutoCard({ automation, index }: { automation: Automation; index:
         </svg>
       </div>
       <div className="txt">
-        <p className="kicker">{L.automation.kicker}</p>
+        <p className="kicker">{autoTag(automation)}</p>
         <h3>{automation.title}</h3>
         {first && (
           <p className="detail">
@@ -288,7 +319,6 @@ export function FeaturedBody({ project }: { project: Project }) {
     if (last && last.title === g) last.items.push(b);
     else groups.push({ title: g, items: [b] });
   }
-  const screen = screenOf(project);
   const S = L.dialog.steps;
   return (
     <>
@@ -323,13 +353,7 @@ export function FeaturedBody({ project }: { project: Project }) {
       <Step title={S.approach}>
         <ApproachSteps lines={story.approach} />
       </Step>
-      {screen && (
-        <figure className="case-fig">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...screen} sizes={DIALOG_SIZES} alt={L.dialog.featuredDemo} loading="lazy" width={720} height={450} />
-          <figcaption>{CAPTION}</figcaption>
-        </figure>
-      )}
+      <DemoFigure project={project} />
       <Step title={S.result}>
         <div>
           {groups.map((g, i) => (
@@ -350,7 +374,6 @@ export function FeaturedBody({ project }: { project: Project }) {
 }
 
 export function CardBody({ project }: { project: Project }) {
-  const screen = screenOf(project);
   return (
     <>
       <div className="meta">
@@ -370,13 +393,7 @@ export function CardBody({ project }: { project: Project }) {
             </li>
           ))}
         </ul>
-        {screen && (
-          <figure className="case-fig">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...screen} sizes={DIALOG_SIZES} alt={L.dialog.cardDemo(project.title)} loading="lazy" width={720} height={450} />
-            <figcaption>{CAPTION}</figcaption>
-          </figure>
-        )}
+        <DemoFigure project={project} />
       </Step>
       <StepLegend />
     </>
@@ -387,7 +404,7 @@ export function AutoBody({ automation }: { automation: Automation }) {
   return (
     <>
       <div className="meta">
-        <span className="tag">{L.automation.kicker}</span>
+        <span className="tag">{autoTag(automation)}</span>
       </div>
       <h2 data-case-title="">{automation.title}</h2>
       <section className="case-step">

@@ -19,14 +19,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Lead numeral per tile: text cut from one bullet (design/c-evidence.md section 3). `excerpt` fails the build
 // when the text is not in that bullet, so the big number always matches the DB and carries its grade.
+// Round A (2026-12-16) rounded or removed four of the old leads; each now points at a number still in its bullet.
 const LEADS: Record<string, { bullet: number; text: string; count?: boolean }> = {
-  "call-quality-scoring": { bullet: 5, text: "89,987", count: true },
-  ecm: { bullet: 0, text: "67.7M", count: true },
+  "call-quality-scoring": { bullet: 5, text: "about 90K" },
+  ecm: { bullet: 0, text: "67M+", count: true },
   "document-extraction-pilot": { bullet: 2, text: "115 s → 63 s" },
-  "inference-finetuning-b200": { bullet: 0, text: "30+", count: true },
+  "inference-finetuning-b200": { bullet: 5, text: "17 of 18" },
   "code-security-triage": { bullet: 1, text: "all 12" },
   "agentic-dw-chatbot": { bullet: 1, text: "12 of 12" },
-  "phone-number-extraction": { bullet: 1, text: "302", count: true },
+  "phone-number-extraction": { bullet: 0, text: "302", count: true },
   "chat-to-agent-dispatch": { bullet: 0, text: "1 of 3" },
   "work-assignment-optimizer": { bullet: 0, text: "90.7%", count: true },
 };

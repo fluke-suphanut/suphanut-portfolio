@@ -122,7 +122,7 @@
 
 /* ----------------------------------------------------------------- hero */
 .vf .hero { position: relative; overflow: hidden; }
-.vf .hero-box { position: relative; width: min(1200px, calc(100% - 2 * var(--gutter))); margin-inline: auto; height: 740px; }
+.vf .hero-box { position: relative; width: min(1200px, calc(100% - 2 * var(--gutter))); margin-inline: auto; height: 780px; }
 .vf .ghost { position: absolute; left: 0; right: 0; top: 120px; margin: 0; text-align: center; color: var(--ghost-text); font-size: 180px; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: -.01em; user-select: none; pointer-events: none; }
 .vf .ghost span { display: block; }
 .vf .dot { position: absolute; left: 15%; top: 168px; width: 140px; height: 140px; border-radius: 50%; background: var(--ink); color: var(--color-white); display: grid; place-items: center; z-index: 2; }
@@ -134,10 +134,11 @@
 .vf .name-card .typed { display: block; min-height: 26px; font-size: 16px; font-weight: 400; padding-left: var(--space-4); line-height: 1.6; }
 .vf .caret { display: inline-block; width: 2px; height: 1em; background: var(--color-primary-500); vertical-align: -2px; margin-left: 2px; animation: f-blink 1s steps(1) infinite; }
 @keyframes f-blink { 50% { opacity: 0; } }
-.vf .based { position: absolute; left: 0; top: 565px; font-size: 24px; font-weight: 500; z-index: 2; }
-.vf .hero-cta { position: absolute; left: 0; top: 618px; display: flex; flex-wrap: wrap; gap: var(--space-3); z-index: 2; }
+.vf .tagline { position: absolute; left: 0; top: 584px; width: 27%; font-size: 16px; font-weight: 400; line-height: 1.5; z-index: 2; }
+.vf .based { position: absolute; left: 0; top: 640px; width: 27%; font-size: 20px; font-weight: 500; line-height: 1.35; z-index: 2; }
+.vf .hero-cta { position: absolute; left: 0; top: 716px; display: flex; flex-wrap: wrap; gap: var(--space-3); z-index: 2; }
 .vf .sticker { display: inline-block; background: var(--ink); color: var(--color-white); font-weight: 800; border-radius: 40px; line-height: 1; box-shadow: 10px 8px 0 var(--color-primary-500); }
-.vf .hero .sticker { position: absolute; left: 32%; top: 610px; font-size: 64px; padding: 8px 28px 12px; rotate: -11deg; z-index: 3; }
+.vf .hero .sticker { position: absolute; left: 32%; top: 650px; font-size: 64px; padding: 8px 28px 12px; rotate: -11deg; z-index: 3; }
 @media (max-width: 1199px) {
   .vf .hero-box { height: auto; display: flex; flex-direction: column; align-items: center; padding-top: var(--space-8); padding-bottom: var(--space-9); }
   .vf .ghost { top: var(--space-7); font-size: clamp(56px, 15vw, 150px); }
@@ -146,7 +147,8 @@
   .vf .portrait { position: relative; left: auto; width: min(420px, 70%); margin-top: var(--space-11); }
   .vf .hero .sticker { left: auto; right: 8%; top: auto; bottom: 46%; font-size: 48px; }
   .vf .name-card { position: relative; left: auto; top: auto; margin-top: calc(-1 * var(--space-8)); rotate: 3deg; }
-  .vf .based { position: static; margin-top: var(--space-7); text-align: center; }
+  .vf .tagline { position: static; width: auto; max-width: 520px; margin-top: var(--space-7); text-align: center; }
+  .vf .based { position: static; width: auto; margin-top: var(--space-2); text-align: center; }
   .vf .hero-cta { position: static; margin-top: var(--space-4); justify-content: center; }
 }
 @media (max-width: 679px) {
@@ -256,7 +258,7 @@
 .vf .numbers h2 { text-align: center; color: var(--on-dark-head); font-size: clamp(44px, 7vw, 100px); font-weight: 600; line-height: 1.1; display: flex; justify-content: center; align-items: center; gap: var(--space-5); flex-wrap: wrap; position: relative; z-index: 1; }
 .vf .ring-arrow { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--color-primary-500); color: var(--color-primary-500); display: grid; place-items: center; flex: none; }
 .vf .ring-arrow svg { width: 24px; height: 24px; }
-.vf .metrics { position: relative; z-index: 1; margin-top: var(--space-11); display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-7); }
+.vf .metrics { position: relative; z-index: 1; margin-top: var(--space-11); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-7); }
 .vf .metric .v { font-size: 48px; font-weight: 600; line-height: 1.1; color: var(--on-dark); }
 .vf .metric .l { font-size: 14px; font-weight: 300; color: var(--on-dark-muted); margin: var(--space-2) 0 var(--space-2); line-height: 1.5; }
 .vf .numbers .note { position: relative; z-index: 1; margin-top: var(--space-9); font-size: 14px; color: var(--on-dark-muted); text-align: center; }
@@ -270,7 +272,7 @@
 @keyframes f-float { 50% { translate: 0 -18px; rotate: 10deg; } }
 @keyframes f-floatspin { 50% { translate: 0 14px; } to { rotate: 360deg; } }
 @keyframes f-morph { 50% { border-radius: 40% 60% 45% 55% / 60% 40% 60% 40%; translate: 12px 10px; } }
-@media (max-width: 1199px) { .vf .metrics { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 899px) { .vf .metrics { grid-template-columns: 1fr; } }
 @media (max-width: 679px) { .vf .metrics { gap: var(--space-6); } .vf .metric .v { font-size: 36px; } .vf .shape.petal, .vf .shape.ring, .vf .numbers .shape.tri { display: none; } .vf .shape.sq { width: 36px; height: 36px; top: 4%; } .vf .shape.star { width: 44px; height: 44px; top: 3%; } }
 
 /* ----------------------------------------------------------------- contact */
@@ -283,10 +285,11 @@
 .vf .icons a { width: 64px; height: 64px; display: grid; place-items: center; color: var(--ink); border-radius: 50%; }
 .vf .icons a:hover { background: var(--card); }
 .vf .icons svg { width: 52px; height: 52px; }
-.vf .rows { display: grid; gap: var(--space-4); }
-.vf .row { background: var(--card); border-bottom: 1px solid var(--ink); padding: 10px 12px 12px; min-height: 45px; }
-.vf .row .k { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); }
-.vf .row .v { display: block; font-size: 16px; font-weight: 300; }
+.vf .oss { margin-top: var(--space-8); max-width: 560px; }
+.vf .oss h3 { font-size: 20px; font-weight: 600; }
+.vf .oss ul { margin-top: var(--space-3); display: grid; gap: var(--space-3); }
+.vf .oss a { font-weight: 500; text-underline-offset: 3px; }
+.vf .oss span { display: block; font-size: 14px; color: var(--text-muted); }
 .vf .contact .actions { margin-top: var(--space-6); display: grid; gap: var(--space-3); }
 @media (max-width: 1199px) { .vf .contact-grid { grid-template-columns: 1fr; } }
 @media (max-width: 679px) { .vf .contact h2 { font-size: 56px; } }
@@ -338,6 +341,7 @@
 .vf .pg-hero .lead { color: var(--on-dark-muted); margin: var(--space-5) auto 0; position: relative; z-index: 1; }
 .vf .pg-hero .legend { justify-content: center; margin-top: var(--space-5); color: var(--on-dark-muted); position: relative; z-index: 1; }
 @media (max-width: 679px) { .vf .pg-hero .shape.tri { width: 40px; height: 35px; left: 6%; bottom: 4%; } }
+.vf .pg-end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); padding-bottom: var(--space-14); }
 .vf .pg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); padding-block: var(--space-11) var(--space-14); }
 @media (max-width: 1199px) { .vf .pg-grid { grid-template-columns: minmax(0, 1fr); } }
 .vf .pg-card { background: var(--card-light); border-radius: 20px; box-shadow: var(--shadow-card); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }

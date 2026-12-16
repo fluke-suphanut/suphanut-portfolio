@@ -12,7 +12,7 @@ export interface SampleDoc {
 export const SAMPLE_DOCS: readonly SampleDoc[] = [
   { code: "CN-2048-117", name: "Somchai Jaidee", type: "Loan agreement", page: "Signed power of attorney attached on page 3." },
   { code: "CN-2048-902", name: "Malee Sukjai", type: "Payment record", page: "Instalment schedule revised in March." },
-  { code: "CN-3310-004", name: "Somchai Rakdee", type: "Power of attorney", page: "The borrower authorises a representative to sign." },
+  { code: "CN-3310-004", name: "Somchai Rakdee", type: "Power of attorney", page: "The borrower authorizes a representative to sign." },
   { code: "LG-7781-020", name: "Anong Meesuk", type: "Court summons", page: "Hearing date set at the provincial court." },
   { code: "CN-1204-551", name: "Prasert Thongdee", type: "Loan agreement", page: "Guarantor Somchai Jaidee co-signed the contract." },
   { code: "DE-5560-318", name: "Wanida Saelim", type: "Address change", page: "New contact address recorded by the branch." },

@@ -14,6 +14,9 @@
 //   F-polish (2026-12-16): one h1, a canonical link, og:image versioned by its hash, Back to top only after the
 //   first screen, slider values with units; on the public build also robots.txt, sitemap.xml and the `_headers`
 //   (immutable hashed files, CSP, no framing). No page may report a CSP violation.
+//   F-roundA (2026-12-16, content-pack Round A): short card titles never cut at 1440 and 390 and the full title in
+//   each dialog, one alt text per demo screen, a tag per automation story, Contact without the experience rows and
+//   with LinkedIn and Open source, the way on at the end of the Playground, and a logo name that starts with "FLUKE".
 // Usage: node scripts/check-pages.mjs [base=http://localhost:8787] [--pack <content-pack.md>] [--public]
 //   --public: the public build (default base :8788); F is checked at `/`, and /a-/d and /f are not opened.
 import { createHash } from "node:crypto";
@@ -125,14 +128,14 @@ try {
         mailto: q('#contact a[href^="mailto:"]'),
       };
     }, scope);
-    // D shows the content pack's 4 skill groups (27 chips); A-C the flat list of 22
-    const skills = route === D ? 27 : 22;
+    // D shows the content pack's 4 skill groups (28 chips since Round A added MCP servers); A-C the flat list of 22
+    const skills = route === D ? 28 : 22;
     // contact rows: email, GitHub, location; D adds the CV and resume downloads
     const contact = route === D ? 4 : 3;
     const ok =
-      !!s.h1 && s.heroMetrics === 4 && s.projects === 6 && s.cards === 3 && s.automation === 4 &&
+      !!s.h1 && s.heroMetrics === 3 && s.projects === 6 && s.cards === 3 && s.automation === 4 &&
       s.timeline === 3 && s.skills === skills && s.contact === contact && s.mailto === 1;
-    check("AC1", route, `hero, 6 projects, 3 cards, 4 n8n, timeline, ${skills} skills, contact`, ok, JSON.stringify(s));
+    check("AC1", route, `hero, 3 metrics, 6 projects, 3 cards, 4 n8n, timeline, ${skills} skills, contact`, ok, JSON.stringify(s));
     if (route === D) {
       // owner's order (content-pack 2026-11-25): Projects -> n8n -> small cards -> Experience -> Contact
       const want = "top about numbers skills projects automation smaller-projects experience contact";
@@ -177,8 +180,8 @@ try {
         // bullets per feature as in content-pack.md (As of 2026-11-26): OCR 6, Search 6, Chat with data 6
         flag.feats.map((f) => f.bullets).join(",") === "6,6,6" &&
         flag.biggerThanNext && flag.summaryBadge === (route !== D) &&
-        // C shows a big lead number cut from the first OCR bullet; it must be 67.7M with the counted grade
-        (route !== "/c" || flag.lead === "67.7M counted"),
+        // C shows a big lead number cut from the first OCR bullet; it must be 67M+ with the counted grade (Round A)
+        (route !== "/c" || flag.lead === "67M+ counted"),
       JSON.stringify(flag),
     );
 
@@ -318,7 +321,7 @@ try {
     await ctx.close();
   }
 
-  // ---- F: landing sections and counts (the same rows as D: 6 projects + 3 cards, 4 n8n, 4 metrics, 27 skills in
+  // ---- F: landing sections and counts (the same rows as D: 6 projects + 3 cards, 4 n8n, 3 metrics, 28 skills in
   // 4 groups, 3 timeline rows), downloads, demo captions, copy rules, and no "Prototype" on the public page
   {
     const { page, ctx, errors } = await open(F);
@@ -338,9 +341,9 @@ try {
         playgroundHidden: document.getElementById("playground")?.hidden,
       };
     });
-    const ok = !!s.h1 && s.projects === 9 && s.viewAll === 1 && s.automation === 4 && s.metrics === 4 &&
-      s.skills === 27 && s.groups === 4 && s.timeline === 3 && s.mailto >= 1 && s.playgroundHidden === true;
-    check("F", F, "landing: 9 project cards + View all, 4 n8n, 4 metrics, 27 skills in 4 groups, 3 timeline rows", ok, JSON.stringify(s));
+    const ok = !!s.h1 && s.projects === 9 && s.viewAll === 1 && s.automation === 4 && s.metrics === 3 &&
+      s.skills === 28 && s.groups === 4 && s.timeline === 3 && s.mailto >= 1 && s.playgroundHidden === true;
+    check("F", F, "landing: 9 project cards + View all, 4 n8n, 3 metrics, 28 skills in 4 groups, 3 timeline rows", ok, JSON.stringify(s));
     const order = "home about works automation numbers contact";
     check("F", F, "section order: home, about, works, automation, numbers, contact", s.order === order, s.order);
 
@@ -407,11 +410,51 @@ try {
         return !!document.querySelector("#case[open] .dlg-body > *");
       }, key, { polling: 250, timeout: 10000 });
       const d = await grades();
-      inDialogs.push({ key, badges: d.badges, legend: d.legend, words: d.words });
+      const box = await page.evaluate(() => ({
+        title: document.querySelector("#case [data-case-title]")?.textContent.trim() ?? "",
+        alts: [...document.querySelectorAll("#case .case-fig img")].map((i) => i.alt),
+        tag: document.querySelector("#case .meta .tag")?.textContent.trim() ?? "",
+      }));
+      inDialogs.push({ key, badges: d.badges, legend: d.legend, words: d.words, ...box });
       await page.keyboard.press("Escape");
       await page.waitForFunction(() => !document.querySelector("#case[open]"));
     }
     const dialogsClean = inDialogs.every((d) => d.badges === 0 && d.legend === 0 && d.words === 0);
+
+    // ---- F-roundA: each card's title attribute (the full title) is the title of the dialog it opens; the card shows
+    // its short title; the 7 demo screens have 7 different alt texts; the 4 automation dialogs carry their own tag
+    const cardsShown = await page.$$eval("#works .w-card h3[title]", (hs) =>
+      hs.map((h) => ({ key: h.querySelector("button")?.dataset.open, full: h.getAttribute("title"), shown: h.textContent.trim() })));
+    const titleOf = Object.fromEntries(inDialogs.map((d) => [d.key, d.title]));
+    check("F-roundA", F, "9 cards show a short title (<= 26 chars); each dialog shows the card's full title",
+      cardsShown.length === 9 && cardsShown.every((c) => c.shown.length <= 26 && c.full && titleOf[c.key] === c.full),
+      JSON.stringify(cardsShown.filter((c) => c.shown.length > 26 || titleOf[c.key] !== c.full)));
+    const alts = inDialogs.flatMap((d) => d.alts);
+    check("F-roundA", F, `demo screens: ${alts.length} images, all alt texts different and ending "Sample data."`,
+      alts.length === 7 && new Set(alts).size === 7 && alts.every((a) => a.endsWith(" Sample data.")), JSON.stringify(alts.map((a) => a.slice(0, 40))));
+    const tags = inDialogs.filter((d) => d.key.startsWith("auto:")).map((d) => d.tag);
+    const cardTags = await page.$$eval("#automation .a-card .kicker", (ks) => ks.map((k) => k.textContent.trim()));
+    check("F-roundA", F, "automation: 4 different tags, the same on card and dialog, none is n8n, no eyebrow",
+      tags.length === 4 && new Set(tags).size === 4 && JSON.stringify(tags) === JSON.stringify(cardTags) && !tags.includes("n8n") &&
+        (await page.$$eval("#automation .eyebrow", (e) => e.length)) === 0,
+      JSON.stringify({ tags, cardTags }));
+    const ra = await page.evaluate(() => ({
+      numbers12: (document.getElementById("numbers")?.textContent.match(/12\/12/g) ?? []).length,
+      rows: document.querySelectorAll("#contact .rows").length,
+      linkedin: document.querySelectorAll('#contact .icons a[href*="linkedin.com/in/"][rel="noopener"]').length,
+      oss: [...document.querySelectorAll("#contact .oss li a")].map((a) => a.getAttribute("href")),
+      labels: [...document.querySelectorAll("#contact a[download]")].map((a) => a.textContent.trim()),
+      pgEnd: [...document.querySelectorAll("#playground .pg-end a")].map((a) => a.getAttribute("href")),
+      logo: (() => { const a = document.querySelector(".wordmark"); return { name: a?.getAttribute("aria-label") ?? "", text: a?.textContent.trim() ?? "" }; })(),
+    }));
+    check("F-roundA", F, "Numbers without 12/12; Contact: no experience rows, LinkedIn, 4 open-source repos, labelled downloads",
+      ra.numbers12 === 0 && ra.rows === 0 && ra.linkedin === 1 && ra.oss.length === 4 &&
+        ra.oss.every((h) => /^https:\/\/github\.com\/fluke-suphanut\/[a-z0-9-]+$/.test(h ?? "")) &&
+        DOWNLOADS.every((d) => ra.labels.includes(d.label)),
+      JSON.stringify({ ...ra, pgEnd: undefined, logo: undefined }));
+    check("F-roundA", F, "end of the Playground links Home, Contact and the CV; the logo's name starts with its text",
+      JSON.stringify(ra.pgEnd) === JSON.stringify(["#home", "#contact", `/${DOWNLOADS[0].file}`]) && !!ra.logo.text && ra.logo.name.startsWith(ra.logo.text),
+      JSON.stringify({ pgEnd: ra.pgEnd, logo: ra.logo }));
     if (isPublic) {
       check("F-grades", F, `0 grade badges on the page and in ${keys.length} dialogs (found ${g.badges}), footnote under the numbers`,
         g.badges === 0 && g.dataGrade === 0 && g.legend === 0 && g.words === 0 && g.footnote === 1 && keys.length > 0 && dialogsClean,
@@ -488,6 +531,25 @@ try {
     check("F-polish", F + hash, `Back to top hidden at the top, shown after one screen (${width})`, !top.fab && down.fab, JSON.stringify({ top, down }));
     await ctx.close();
   }
+  // ---- F-roundA: no card title is cut (the 2-line clamp hides the rest) at 1440 or 390
+  for (const width of [1440, 390]) {
+    const { page, ctx } = await open(F, { width });
+    const cut = await page.$$eval("#works .w-card h3 button", (bs) =>
+      bs.filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()));
+    const n = await page.$$eval("#works .w-card h3 button", (bs) => bs.length);
+    check("F-roundA", F, `card titles cut: ${cut.length} of ${n} at ${width}`, n === 9 && cut.length === 0, JSON.stringify(cut));
+    await ctx.close();
+  }
+  // ---- F-roundA: Contact from the end of the Playground opens the landing page at the Contact section
+  {
+    const { page, ctx } = await open(F + "#playground", { reduced: true });
+    await page.click("#playground .pg-end a[href='#contact']");
+    await page.waitForFunction(() => !document.getElementById("landing")?.hidden, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(600);
+    const at = await page.evaluate(() => Math.round(document.getElementById("contact")?.getBoundingClientRect().top ?? -1));
+    check("F-roundA", F + "#playground", `Contact link lands on #contact (top ${at} px)`, at >= 0 && at < 200, String(at));
+    await ctx.close();
+  }
   // ---- F-polish (public build): robots.txt and sitemap.xml are the site's own; `_headers` is served
   if (isPublic) {
     const get = async (p) => {
@@ -502,7 +564,8 @@ try {
     const sitemapUrl = new URL("/sitemap.xml", SHARE.site).href;
     check("F-polish", "/", "robots.txt allows the site and names the sitemap",
       robots.status === 200 && /User-Agent: \*\nAllow: \//i.test(robots.text) && robots.text.includes(`Sitemap: ${sitemapUrl}`), JSON.stringify(robots.text));
-    check("F-polish", "/", "sitemap.xml lists the home page", sitemap.status === 200 && sitemap.text.includes(`<loc>${new URL("/", SHARE.site).href}</loc>`), sitemap.text.slice(0, 200));
+    // the same URL as the canonical link and og:url (Next writes `/` as the bare origin)
+    check("F-polish", "/", "sitemap.xml lists the home page", sitemap.status === 200 && sitemap.text.includes(`<loc>${SHARE.site}</loc>`), sitemap.text.slice(0, 200));
     const cspHeader = home.h.get("content-security-policy") ?? "";
     check("F-polish", "/", "headers: CSP with script hashes and frame-ancestors 'none', X-Frame-Options DENY, Permissions-Policy",
       /script-src 'self' 'sha256-/.test(cspHeader) && !/script-src[^;]*unsafe-inline/.test(cspHeader) && /frame-ancestors 'none'/.test(cspHeader) &&
