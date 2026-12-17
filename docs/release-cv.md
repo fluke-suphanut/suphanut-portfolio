@@ -39,7 +39,7 @@ When QA approves a new file, QA replaces its entry. A file that is not approved 
 
 ## Release on the live site
 
-Do not let `release:cv` deploy to the live site. Step 4 of the script builds the whole site again, and every build has a new Next.js build ID, so the page and its Content Security Policy would differ from the build that QA checked (see [Deploy the build that QA checked](../README.md#deploy-the-build-that-qa-checked)). Use the script to check the PDFs, then put the PDFs into the folder that is live now and deploy that folder. The new deployment differs from the live one only in the two PDFs.
+Do not let `release:cv` deploy to the live site. Before it deploys, the script builds the whole site again (step 4 in [Run it](#run-it)), and every build has a new Next.js build ID, so the page and its Content Security Policy would differ from the build that QA checked (see [Deploy the build that QA checked](../README.md#deploy-the-build-that-qa-checked)). Use the script to check the PDFs, then put the PDFs into the folder that is live now and deploy that folder. The new deployment differs from the live one only in the two PDFs.
 
 You need:
 
@@ -81,14 +81,17 @@ You need:
 
 ## Run it
 
-The full run below also deploys. Use it for a project that is not the live site, such as a test project given with `--project`. For the live site, use [Release on the live site](#release-on-the-live-site).
+The full run below also deploys. Without `--project`, it deploys to `suphanut`, the live site. Give a test Pages project with `--project` and its address with `--base`. For the live site, use [Release on the live site](#release-on-the-live-site).
 
 ```bash
 export DATABASE_URL="postgres://localhost:5432/portfolio"
 export CLOUDFLARE_API_TOKEN=...            # from your secret store, never from a file in the repo
-npm run release:cv -- <folder-with-the-pdfs> --approved <approval-file>
-npm run check:pages -- https://suphanut.pages.dev --public
+npm run release:cv -- <folder-with-the-pdfs> --approved <approval-file> \
+	--project <test-project> --base https://<test-project>.pages.dev
+npm run check:pages -- https://<test-project>.pages.dev --public
 ```
+
+To check a release without a deploy, use `--no-deploy` instead of `--project` and `--base`.
 
 The release runs these steps and stops at the first failure:
 
