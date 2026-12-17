@@ -6,7 +6,7 @@ All site text lives in PostgreSQL. [`lib/content.ts`](../lib/content.ts) is the 
 
 The build fails when the content has the wrong shape:
 
-- A section has the wrong number of rows: 6 projects, 3 cards, 4 n8n stories, 4 hero metrics, 3 timeline rows, 22 skills, or 4 skill groups. A public build may have fewer n8n stories, or none.
+- A section has the wrong number of rows: 6 projects, 3 cards, 4 n8n stories, 3 hero metrics, 3 timeline rows, 22 skills, or 4 skill groups. A public build may have fewer n8n stories, or none.
 - A featured project does not have all four story steps: one graded Problem paragraph, an Approach with at least one list item, the Result bullets, and one graded Impact paragraph.
 - A project groups some of its bullets into features but not all of them, or the bullets of one feature are not next to each other.
 
@@ -18,6 +18,8 @@ The build fails when the content has the wrong shape:
 | `source` | `✅`, `⚠️`, or both | The marks of the line. The evidence behind each line stays in the private content pack. The site never selects this column. |
 | `disclosure` | `cv`, `new_pending`, `new_approved` | `cv`: the line is already in the CV. `new_pending`: the line is not approved for publication yet. `new_approved`: the line is new and approved. The public build (`PORTFOLIO_PUBLIC=1`) drops `new_pending` rows and hides the n8n section when no story is left. |
 | `project_bullets.group_title` | text or null | Bullets with the same title form one feature with its own heading. |
+| `projects.short_title` | text, 1 to 26 characters, required | The title on the design F Works card, which shows two lines at most. The case-study dialog, the card's `title` attribute, View all, the Playground, and the CV keep the full `title`. Added by [`20261216000000_round_a.sql`](../supabase/migrations/20261216000000_round_a.sql), which fills existing rows with the first 26 characters of `title` until the seed sets the real value. A value longer than 26 characters fails the `projects_short_title_len` check. |
+| `profile.linkedin_url` | `https://linkedin.com/in/<name>` or `https://<sub>.linkedin.com/in/<name>`, with an optional `/` at the end, or null | The LinkedIn icon in design F Contact. Use the same address as the CV header. Null hides the icon. `<name>` has letters, digits, `_`, and `-` only, and `<sub>` lowercase letters only. Added by the same migration. Other addresses fail the `profile_linkedin_url_https` check. [`supabase/rollback/20261216000000_round_a.down.sql`](../supabase/rollback/20261216000000_round_a.down.sql) drops both columns. |
 | `projects.summary_grade` | grade or null | Set it when the summary line states a number, so the line gets a badge. |
 | `projects.demo_prefix`, `demo_product` | text or null | The demo drawing set in `public/demo/` and the made-up product name shown with it (designs A to C). Design F uses `demo_prefix` as the name of the demo screen in the case-study dialog, `public/d/f-screen-<demo_prefix>-{720,1440}.webp`. A project without a `demo_prefix` has no demo screen in the dialog. Use lowercase letters, digits, and hyphens only: design F fails the build with `/f: image stem "…" is not [a-z0-9-]+` for any other character, in `demo_prefix` or in `slug`. |
 
