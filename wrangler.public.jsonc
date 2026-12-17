@@ -1,7 +1,9 @@
 {
-  // Public deploy: same Worker as wrangler.jsonc, but it serves out-public/, the output of `npm run build:public`
-  // (design F only, decision f2-public-root 2026-12-11; /a /b /c answer 404; /d and /f redirect to /).
-  // Assets only, no Worker script (ADR-0001 section 2). URL: https://suphanut-portfolio.<account>.workers.dev
+  // Local preview of the public build (`npm run preview:public`, :8788): it serves out-public/, the output of
+  // `npm run build:public` (design F only, decision f2-public-root 2026-12-11; /a /b /c answer 404; /d and /f
+  // redirect to /), with its _headers and _redirects. Assets only, no Worker script (ADR-0001 section 2).
+  // The live site is on Cloudflare Pages (`wrangler pages deploy`, ADR-0002), not on this Worker: do not run
+  // `wrangler deploy` with this file.
   "name": "suphanut-portfolio",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,

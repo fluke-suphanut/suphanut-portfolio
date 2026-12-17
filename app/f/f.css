@@ -122,8 +122,8 @@
 
 /* ----------------------------------------------------------------- hero */
 .vf .hero { position: relative; overflow: hidden; }
-.vf .hero-box { position: relative; width: min(1200px, calc(100% - 2 * var(--gutter))); margin-inline: auto; height: 780px; }
-.vf .ghost { position: absolute; left: 0; right: 0; top: 120px; margin: 0; text-align: center; color: var(--ghost-text); font-size: 180px; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: -.01em; user-select: none; pointer-events: none; }
+.vf .hero-box { position: relative; width: min(1200px, calc(100% - 2 * var(--gutter))); margin-inline: auto; height: 740px; }
+.vf .ghost { position: absolute; left: 0; right: 0; top: 120px; margin: 0; text-align: center; color: var(--ghost-text); font-size: 160px; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: -.01em; user-select: none; pointer-events: none; }
 .vf .ghost span { display: block; }
 .vf .dot { position: absolute; left: 15%; top: 168px; width: 140px; height: 140px; border-radius: 50%; background: var(--ink); color: var(--color-white); display: grid; place-items: center; z-index: 2; }
 .vf .dot svg { width: 64px; height: 64px; }
@@ -134,11 +134,15 @@
 .vf .name-card .typed { display: block; min-height: 26px; font-size: 16px; font-weight: 400; padding-left: var(--space-4); line-height: 1.6; }
 .vf .caret { display: inline-block; width: 2px; height: 1em; background: var(--color-primary-500); vertical-align: -2px; margin-left: 2px; animation: f-blink 1s steps(1) infinite; }
 @keyframes f-blink { 50% { opacity: 0; } }
-.vf .tagline { position: absolute; left: 0; top: 584px; width: 27%; font-size: 16px; font-weight: 400; line-height: 1.5; z-index: 2; }
-.vf .based { position: absolute; left: 0; top: 640px; width: 27%; font-size: 20px; font-weight: 500; line-height: 1.35; z-index: 2; }
-.vf .hero-cta { position: absolute; left: 0; top: 716px; display: flex; flex-wrap: wrap; gap: var(--space-3); z-index: 2; }
+.vf .hero-copy { position: absolute; left: 0; top: 516px; width: 27%; z-index: 2; }
+/* The ghost word at 160px and one flowing block for tagline, Based in and the buttons keep both buttons on a
+   1440x780 window (bottom at 743px), also when the tagline wraps to 3 lines (1200px). The tagline is the
+   main line, so it is heavier than Based in. */
+.vf .tagline { font-size: 18px; font-weight: 500; line-height: 1.4; }
+.vf .based { margin-top: var(--space-2); font-size: 16px; font-weight: 400; line-height: 1.5; }
+.vf .hero-cta { margin-top: var(--space-4); width: max-content; display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .vf .sticker { display: inline-block; background: var(--ink); color: var(--color-white); font-weight: 800; border-radius: 40px; line-height: 1; box-shadow: 10px 8px 0 var(--color-primary-500); }
-.vf .hero .sticker { position: absolute; left: 32%; top: 650px; font-size: 64px; padding: 8px 28px 12px; rotate: -11deg; z-index: 3; }
+.vf .hero .sticker { position: absolute; left: 32%; top: 610px; font-size: 64px; padding: 8px 28px 12px; rotate: -11deg; z-index: 3; }
 @media (max-width: 1199px) {
   .vf .hero-box { height: auto; display: flex; flex-direction: column; align-items: center; padding-top: var(--space-8); padding-bottom: var(--space-9); }
   .vf .ghost { top: var(--space-7); font-size: clamp(56px, 15vw, 150px); }
@@ -147,9 +151,10 @@
   .vf .portrait { position: relative; left: auto; width: min(420px, 70%); margin-top: var(--space-11); }
   .vf .hero .sticker { left: auto; right: 8%; top: auto; bottom: 46%; font-size: 48px; }
   .vf .name-card { position: relative; left: auto; top: auto; margin-top: calc(-1 * var(--space-8)); rotate: 3deg; }
-  .vf .tagline { position: static; width: auto; max-width: 520px; margin-top: var(--space-7); text-align: center; }
-  .vf .based { position: static; width: auto; margin-top: var(--space-2); text-align: center; }
-  .vf .hero-cta { position: static; margin-top: var(--space-4); justify-content: center; }
+  .vf .hero-copy { display: contents; }
+  .vf .tagline { max-width: 520px; margin-top: var(--space-7); text-align: center; }
+  .vf .based { text-align: center; }
+  .vf .hero-cta { width: auto; justify-content: center; }
 }
 @media (max-width: 679px) {
   .vf .hero-box { padding-top: var(--space-6); }
@@ -158,7 +163,6 @@
   .vf .portrait { width: 82%; margin-top: var(--space-13); }
   .vf .hero .sticker { font-size: 34px; padding: 6px 18px 9px; right: 10px; bottom: 52%; box-shadow: 6px 5px 0 var(--color-primary-500); }
   .vf .name-card { width: min(292px, 100%); rotate: 2deg; }
-  .vf .based { font-size: 20px; }
 }
 
 /* ----------------------------------------------------------------- section header (eyebrow + heading + arrow circle) */
@@ -260,6 +264,9 @@
 .vf .ring-arrow svg { width: 24px; height: 24px; }
 .vf .metrics { position: relative; z-index: 1; margin-top: var(--space-11); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-7); }
 .vf .metric .v { font-size: 48px; font-weight: 600; line-height: 1.1; color: var(--on-dark); }
+/* 900-1199px: three columns of 257-357px; "0.518 → 0.033" is about 7 times its font size wide, so the size
+   follows the width to stay on one line */
+@media (min-width: 900px) and (max-width: 1199px) { .vf .metric .v { font-size: clamp(32px, 4.4vw - 6px, 48px); } }
 .vf .metric .l { font-size: 14px; font-weight: 300; color: var(--on-dark-muted); margin: var(--space-2) 0 var(--space-2); line-height: 1.5; }
 .vf .numbers .note { position: relative; z-index: 1; margin-top: var(--space-9); font-size: 14px; color: var(--on-dark-muted); text-align: center; }
 .vf .numbers .legend { justify-content: center; margin-top: var(--space-3); color: var(--on-dark-muted); position: relative; z-index: 1; }
@@ -277,7 +284,7 @@
 
 /* ----------------------------------------------------------------- contact */
 .vf .contact { padding: var(--space-11) 0 100px; }
-.vf .contact-grid { display: grid; grid-template-columns: 1fr 524px; gap: var(--space-9); align-items: start; }
+.vf .contact-grid { display: grid; grid-template-columns: 1fr 524px; column-gap: var(--space-9); row-gap: var(--space-8); align-items: start; }
 .vf .contact h2 { font-size: 100px; font-weight: 700; line-height: 1; text-transform: uppercase; }
 .vf .contact .lines { margin-top: var(--space-6); display: grid; gap: var(--space-1); font-size: 16px; }
 .vf .contact .lines a { text-underline-offset: 3px; }
@@ -285,13 +292,13 @@
 .vf .icons a { width: 64px; height: 64px; display: grid; place-items: center; color: var(--ink); border-radius: 50%; }
 .vf .icons a:hover { background: var(--card); }
 .vf .icons svg { width: 52px; height: 52px; }
-.vf .oss { margin-top: var(--space-8); max-width: 560px; }
+.vf .oss { grid-column: 1; max-width: 560px; }
 .vf .oss h3 { font-size: 20px; font-weight: 600; }
 .vf .oss ul { margin-top: var(--space-3); display: grid; gap: var(--space-3); }
 .vf .oss a { font-weight: 500; text-underline-offset: 3px; }
 .vf .oss span { display: block; font-size: 14px; color: var(--text-muted); }
 .vf .contact .actions { margin-top: var(--space-6); display: grid; gap: var(--space-3); }
-@media (max-width: 1199px) { .vf .contact-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1199px) { .vf .contact-grid { grid-template-columns: 1fr; row-gap: var(--space-9); } }
 @media (max-width: 679px) { .vf .contact h2 { font-size: 56px; } }
 
 /* ----------------------------------------------------------------- footer, fab, toast, dialog */
@@ -300,6 +307,9 @@
 .vf :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 .vf .fab svg { width: 22px; height: 22px; }
 @media (max-width: 679px) { .vf .fab { right: 16px; bottom: 16px; } }
+/* room under the last footer line for Back to top (button 48px + its 16px or 40px offset + 16px) */
+@media (max-width: 1199px) { .vf .foot-note { padding-bottom: 104px; } }
+@media (max-width: 679px) { .vf .foot-note { padding-bottom: 80px; } }
 .vf .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 60; background: var(--ink); color: var(--on-dark); padding: var(--space-3) var(--space-5); border-radius: 40px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100% - 40px); }
 .vf .toast.show { opacity: 1; }
 .vf dialog { border: 0; padding: 0; border-radius: 20px; background: var(--bg); color: var(--ink); width: min(880px, calc(100% - 32px)); max-height: calc(100% - 48px); box-shadow: rgba(0,0,0,.3) 0 20px 60px; }
